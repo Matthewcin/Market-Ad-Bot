@@ -28,7 +28,7 @@ PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
 # ==========================================
-#  COOKIES SEMILLA (Solo para la primera vez)
+#  COOKIES SEMILLA
 # ==========================================
 COOKIES_RAW = [
     {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
@@ -64,7 +64,7 @@ BOT_STATE = {
     "page_source": "",         
     "current_status": "Iniciando...",
     "command_queue": [],
-    "cookies_frescas": [] # <--- AQUÍ SE GUARDAN LAS NUEVAS PARA EL SIGUIENTE LOGIN
+    "cookies_frescas": []
 }
 
 app = Flask(__name__)
@@ -73,7 +73,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V12 - Smart Recycler</title>
+    <title>Bot V13 - Precision Clicker</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -105,7 +105,6 @@ HTML_PANEL = """
         <div class="box">
             <h3>🧠 Memoria</h3>
             <p>Cookies Frescas Guardadas: <strong>{{ cookies_qty }}</strong></p>
-            <p class="info">Si es > 0, el bot usará estas en el próximo reinicio.</p>
         </div>
     </div>
 </body>
@@ -183,23 +182,19 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
     return os.path.abspath(plugin_file)
 
 def guardar_cookies_frescas(driver):
-    """Roba las cookies actuales del navegador y las guarda en memoria"""
     cookies = driver.get_cookies()
     if len(cookies) > 0:
         BOT_STATE["cookies_frescas"] = cookies
-        print(f"💾 Cosechadas {len(cookies)} cookies frescas para el futuro.", flush=True)
+        print(f"💾 Cosechadas {len(cookies)} cookies frescas.", flush=True)
 
 def inyectar_cookies_inteligente(driver):
-    """Decide si usar las cookies RAW (semilla) o las Frescas (memoria)"""
     cookies_a_usar = []
-    
     if len(BOT_STATE["cookies_frescas"]) > 0:
-        print("🍪 Usando Cookies FRESCAS (De la sesión anterior)...", flush=True)
+        print("🍪 Usando Cookies FRESCAS...", flush=True)
         cookies_a_usar = BOT_STATE["cookies_frescas"]
     else:
-        print("🍪 Usando Cookies SEMILLA (Primer arranque)...", flush=True)
+        print("🍪 Usando Cookies SEMILLA...", flush=True)
         ahora = int(time.time())
-        # Preparar las raw
         for c in COOKIES_RAW:
             nueva = c.copy()
             if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
@@ -207,10 +202,8 @@ def inyectar_cookies_inteligente(driver):
             if 'expirationDate' in nueva: nueva['expiry'] = int(nueva.pop('expirationDate'))
             cookies_a_usar.append(nueva)
 
-    # Inyección
     for c in cookies_a_usar:
         try:
-            # Selenium es estricto, solo pasamos los campos necesarios
             cookie_limpia = {
                 'name': c['name'],
                 'value': c['value'],
@@ -219,10 +212,8 @@ def inyectar_cookies_inteligente(driver):
                 'secure': c.get('secure', True)
             }
             if 'expiry' in c: cookie_limpia['expiry'] = int(c['expiry'])
-            
             driver.add_cookie(cookie_limpia)
-        except Exception as e:
-            pass # Ignorar errores de cookies individuales
+        except: pass
 
 def iniciar_navegador_docker():
     print("🚀 Iniciando Chrome...", flush=True)
@@ -244,7 +235,7 @@ def navegar_y_enviar(driver, mensaje):
     try:
         wait = WebDriverWait(driver, 10)
         
-        # 1. BOTÓN MARKETPLACE
+        # 1. CLICK CANAL MARKETPLACE
         update_monitor(driver, "🖱️ Buscando botón Marketplace...")
         btn_marketplace = wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, "#patched-chat ul.chat-channels > li:nth-child(3) > button")
@@ -253,8 +244,10 @@ def navegar_y_enviar(driver, mensaje):
         update_monitor(driver, "✅ Click Marketplace")
         time.sleep(2) 
         
-        # 2. INPUT
-        update_monitor(driver, "⌨️ Escribiendo mensaje...")
+        # 2. ESCRIBIR MENSAJE
+        # LOG DEL MENSAJE QUE SE ENVIARÁ
+        update_monitor(driver, f"📝 Escribiendo: {mensaje[:50]}...") 
+        
         input_box = wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, "#patched-chat form input[type='text']")
         ))
@@ -267,7 +260,19 @@ def navegar_y_enviar(driver, mensaje):
             time.sleep(random.uniform(0.01, 0.05))
             
         time.sleep(0.5)
-        input_box.send_keys(Keys.RETURN)
+        
+        # 3. CLICK BOTÓN DE ENVIAR (Nuevo Paso V13)
+        update_monitor(driver, "🚀 Buscando botón de ENVIAR...")
+        
+        # Usamos un selector un poco más flexible pero manteniendo la estructura
+        # Original: #patched-chat > div.chat-container > div.\@relative > form > div > div > button
+        # Simplificado seguro: #patched-chat form > div > div > button
+        btn_enviar = wait.until(EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "#patched-chat form > div > div > button")
+        ))
+        
+        btn_enviar.click()
+        update_monitor(driver, "🖱️ CLIC EN ENVIAR REALIZADO")
         
         return True, "Enviado"
     except Exception as e:
@@ -306,21 +311,15 @@ def run_bot_logic():
         try:
             if driver is None:
                 driver = iniciar_navegador_docker()
-                
-                # --- FASE DE INYECCIÓN INTELIGENTE ---
                 driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_inteligente(driver) # <--- AQUI DECIDE CUALES USAR
-                
+                inyectar_cookies_inteligente(driver) 
                 driver.get("https://patched.to/")
-                
-                # Guardamos las cookies nada más entrar por si acaso
                 guardar_cookies_frescas(driver)
 
             if procesar_comandos_usuario(driver): continue
 
             # CHEQUEO DE LOGIN
             if "VirusNTO" in driver.page_source:
-                # Si estamos logueados, guardamos cookies de nuevo (las más valiosas)
                 guardar_cookies_frescas(driver)
                 
                 mensaje = next(mensajes_rotativos)
@@ -329,21 +328,14 @@ def run_bot_logic():
                 exito, log = navegar_y_enviar(driver, mensaje)
                 
                 if exito:
-                    # Guardamos cookies justo después de enviar (suelen rotar ahí)
                     guardar_cookies_frescas(driver)
-                    
-                    update_monitor(driver, "✅ ENVIADO EXITOSAMENTE")
-                    notificar_telegram(f"✅ <b>SHOUT ENVIADO</b>")
+                    update_monitor(driver, "✅ MENSAJE COMPLETADO")
+                    notificar_telegram(f"✅ <b>MENSAJE ENVIADO</b>\nContenido: {mensaje[:30]}...")
                     
                     tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
                     proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
                     update_monitor(driver, f"💤 Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
-                    
-                    # Pausa larga (Simulación de espera)
-                    # Nota: Mantenemos el driver abierto para no perder cookies
                     time.sleep(tiempo_dormir)
-                    
-                    # Al despertar, refrescamos página
                     driver.refresh()
                 else:
                     update_monitor(driver, f"❌ Fallo: {log}")
