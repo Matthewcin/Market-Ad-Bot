@@ -15,14 +15,13 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
-from webdriver_manager.chrome import ChromeDriverManager
 
 # ==========================================
 #  CONFIGURACIÓN Y DATOS
 # ==========================================
 
 # 1. TUS COOKIES FIJAS (Autenticación)
-# Estas son las claves maestras. No cambian a menos que cierres sesión "en todos los dispositivos".
+# Estas claves no cambian. El script generará los timestamps dinámicamente.
 COOKIE_SID = "2b104506353778b844157bbe32b863ce"
 COOKIE_2FA = "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH"
 COOKIE_USER = "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05"
@@ -54,7 +53,7 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot Sniffer Activo 24/7 - Sistema de Cookies Dinámicas"
+    return "Bot Docker Sniffer Activo 24/7"
 
 # ==========================================
 #  FUNCIONES DEL BOT
@@ -84,18 +83,31 @@ def generar_cookies_frescas():
         {"name": "mybbuser", "value": COOKIE_USER, "domain": ".patched.to", "path": "/", "secure": True}
     ]
 
-def iniciar_navegador_sniffer():
+def iniciar_navegador_docker():
+    """Configuración específica para Docker/Linux"""
+    print("🚀 Iniciando configuración de Chrome en Docker...", flush=True)
     chrome_options = Options()
+    
+    # RUTA DEL BINARIO DE CHROME (Instalado por Dockerfile)
+    chrome_options.binary_location = "/usr/bin/chromium"
+    
+    # ARGUMENTOS CRÍTICOS PARA DOCKER
     chrome_options.add_argument("--headless") 
-    chrome_options.add_argument("--no-sandbox")
-    chrome_options.add_argument("--disable-dev-shm-usage")
+    chrome_options.add_argument("--no-sandbox") # Obligatorio en Docker
+    chrome_options.add_argument("--disable-dev-shm-usage") # Vital para evitar errores de memoria compartida
     chrome_options.add_argument("--disable-gpu")
+    chrome_options.add_argument("--remote-debugging-port=9222")
+    
+    # User Agent Humano
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     
     # ACTIVAR LOGS DE RED (Performance) PARA CAPTURAR TOKEN
     chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     
-    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
+    # RUTA DEL DRIVER (Instalado por Dockerfile)
+    service = Service("/usr/bin/chromedriver")
+    
+    driver = webdriver.Chrome(service=service, options=chrome_options)
     return driver
 
 def buscar_token_en_logs(driver):
@@ -147,7 +159,7 @@ def enviar_mensaje_api(token, mensaje):
 #  LÓGICA PRINCIPAL (Bucle)
 # ==========================================
 def run_bot_logic():
-    print("🤖 Iniciando Bot Híbrido (Selenium Sniffer + API)...", flush=True)
+    print("🤖 Iniciando Bot Docker Sniffer...", flush=True)
     time.sleep(5)
     
     driver = None
@@ -157,10 +169,11 @@ def run_bot_logic():
         try:
             # 1. INICIAR NAVEGADOR Y COOKIES
             if driver is None:
-                driver = iniciar_navegador_sniffer()
+                driver = iniciar_navegador_docker()
                 
                 print("🍪 Inyectando cookies frescas...", flush=True)
-                driver.get("https://patched.to/404") # URL dummy del mismo dominio
+                # Truco: Navegar a 404 para establecer dominio de cookies
+                driver.get("https://patched.to/404_page_does_not_exist") 
                 
                 cookies = generar_cookies_frescas()
                 for cookie in cookies:
@@ -184,7 +197,7 @@ def run_bot_logic():
                     print("   -> Intentaremos usar el último conocido.", flush=True)
                 else:
                     print("   -> Fallo crítico. Reintentando navegador...", flush=True)
-                    driver.quit()
+                    if driver: driver.quit()
                     driver = None
                     time.sleep(10)
                     continue
@@ -202,14 +215,14 @@ def run_bot_logic():
                 elif status == 401:
                     print("❌ Error 401 (Token Vencido). Forzando reinicio completo.", flush=True)
                     ultimo_token = None
-                    driver.quit()
+                    if driver: driver.quit()
                     driver = None
                     continue # Reiniciar bucle ya
                 else:
                     print(f"⚠️ Error API: {status}", flush=True)
 
             # 5. LIMPIEZA Y ESPERA
-            # Cerramos el navegador para ahorrar RAM durante la espera larga
+            # En Docker la RAM es oro. Cerramos el navegador siempre que terminamos de sniffear.
             print("💤 Cerrando navegador para ahorrar RAM...", flush=True)
             if driver:
                 driver.quit()
@@ -234,7 +247,7 @@ def run_bot_logic():
 #  ARRANQUE
 # ==========================================
 if __name__ != '__main__':
-    # Esto se ejecuta en Gunicorn (Render)
+    # Esto se ejecuta en Gunicorn (Render Docker)
     try:
         hilo = threading.Thread(target=run_bot_logic)
         hilo.daemon = True
@@ -243,5 +256,5 @@ if __name__ != '__main__':
         print(f"Error al iniciar hilo: {e}")
 
 if __name__ == '__main__':
-    # Esto se ejecuta en local
+    # Esto se ejecuta en local (Pruebas)
     app.run(host='0.0.0.0', port=5000)
