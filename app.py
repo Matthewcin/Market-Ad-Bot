@@ -5,22 +5,22 @@ import threading
 import os
 import sys
 import json
-import urllib.parse
-import base64
 import zipfile
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-# --- LIBRERÍAS ---
-import tls_client 
+# --- LIBRERÍAS SELENIUM ---
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
 # ==========================================
-#  DATOS DEL PROXY (SOLO PARA SELENIUM)
+#  DATOS DEL PROXY
 # ==========================================
 PROXY_HOST = "lite.flashproxy.io"
 PROXY_PORT = 6969
@@ -28,7 +28,7 @@ PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
 # ==========================================
-#  COOKIES SEMILLA
+#  COOKIES SEMILLA (Solo para la primera vez)
 # ==========================================
 COOKIES_RAW = [
     {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
@@ -48,7 +48,6 @@ TELEGRAM_CHAT_ID = "-5172904911"
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 URL_HOME = "https://patched.to/" 
-URL_API_SEND = "https://chat2.patched.to/message/marketplace"
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
@@ -65,7 +64,7 @@ BOT_STATE = {
     "page_source": "",         
     "current_status": "Iniciando...",
     "command_queue": [],
-    "active_cookies": {} 
+    "cookies_frescas": [] # <--- AQUÍ SE GUARDAN LAS NUEVAS PARA EL SIGUIENTE LOGIN
 }
 
 app = Flask(__name__)
@@ -74,7 +73,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V10 - Telegram Debugger</title>
+    <title>Bot V12 - Smart Recycler</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -84,8 +83,7 @@ HTML_PANEL = """
         .box { border: 1px solid #444; padding: 10px; background: #111; }
         button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
         button:hover { background: #007700; }
-        input, textarea { width: 95%; padding: 8px; background: #222; color: #fff; border: 1px solid #555; }
-        .log { height: 100px; overflow-y: scroll; font-size: 10px; border: 1px solid #333; padding: 5px; color: #aaa; text-align: left;}
+        .info { color: #aaa; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -102,15 +100,14 @@ HTML_PANEL = """
             <h3>⚡ Acciones</h3>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="reinject_cookies"><button type="submit">🍪 Reiniciar Cookies</button></form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="force_login"><button type="submit">🍪 Re-inyectar Mejor Cookie</button></form>
         </div>
         <div class="box">
-            <h3>Info</h3>
-            <p>Cookies Activas: {{ cookie_count }}</p>
+            <h3>🧠 Memoria</h3>
+            <p>Cookies Frescas Guardadas: <strong>{{ cookies_qty }}</strong></p>
+            <p class="info">Si es > 0, el bot usará estas en el próximo reinicio.</p>
         </div>
     </div>
-    <h3>Log HTML:</h3>
-    <div class="log">{{ page_content[-1000:] if page_content else "..." }}</div>
 </body>
 </html>
 """
@@ -123,13 +120,12 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  page_content=BOT_STATE["page_source"],
-                                  cookie_count=len(BOT_STATE["active_cookies"]))
+                                  cookies_qty=len(BOT_STATE["cookies_frescas"]))
 
 @app.route('/cmd', methods=['POST'])
 def command():
     action = request.form.get('action')
-    BOT_STATE["command_queue"].append({"action": action, "payload": None})
+    BOT_STATE["command_queue"].append({"action": action})
     return redirect(url_for('panel'))
 
 # ==========================================
@@ -137,18 +133,10 @@ def command():
 # ==========================================
 
 def notificar_telegram(msg):
-    """Envía mensaje a Telegram. Soporta HTML básico."""
     try:
         import requests
-        # Usamos POST para soportar mensajes largos
-        requests.post(
-            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-            data={
-                "chat_id": TELEGRAM_CHAT_ID,
-                "text": msg,
-                "parse_mode": "HTML"
-            }
-        )
+        requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+            data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
     except: pass
 
 def update_monitor(driver, status):
@@ -157,7 +145,6 @@ def update_monitor(driver, status):
     if driver:
         try:
             BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
-            BOT_STATE["page_source"] = driver.page_source
         except: pass
 
 def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
@@ -195,27 +182,50 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
         zp.writestr("background.js", background_js)
     return os.path.abspath(plugin_file)
 
-def inyectar_cookies_semilla(driver):
-    print("🍪 Inyectando cookies semilla...", flush=True)
-    ahora = int(time.time())
-    for c in COOKIES_RAW:
-        nueva = c.copy()
-        if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
-        if 'lastactive' in nueva['name']: nueva['value'] = str(ahora)
-        if 'expirationDate' in nueva: nueva['expiry'] = int(nueva.pop('expirationDate'))
-        try: driver.add_cookie(nueva)
-        except: pass
+def guardar_cookies_frescas(driver):
+    """Roba las cookies actuales del navegador y las guarda en memoria"""
+    cookies = driver.get_cookies()
+    if len(cookies) > 0:
+        BOT_STATE["cookies_frescas"] = cookies
+        print(f"💾 Cosechadas {len(cookies)} cookies frescas para el futuro.", flush=True)
 
-def cosechar_cookies_frescas(driver):
-    cookies_browser = driver.get_cookies()
-    cookies_dict = {}
-    for c in cookies_browser:
-        cookies_dict[c['name']] = c['value']
-    BOT_STATE["active_cookies"] = cookies_dict
-    return cookies_dict
+def inyectar_cookies_inteligente(driver):
+    """Decide si usar las cookies RAW (semilla) o las Frescas (memoria)"""
+    cookies_a_usar = []
+    
+    if len(BOT_STATE["cookies_frescas"]) > 0:
+        print("🍪 Usando Cookies FRESCAS (De la sesión anterior)...", flush=True)
+        cookies_a_usar = BOT_STATE["cookies_frescas"]
+    else:
+        print("🍪 Usando Cookies SEMILLA (Primer arranque)...", flush=True)
+        ahora = int(time.time())
+        # Preparar las raw
+        for c in COOKIES_RAW:
+            nueva = c.copy()
+            if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
+            if 'lastactive' in nueva['name']: nueva['value'] = str(ahora)
+            if 'expirationDate' in nueva: nueva['expiry'] = int(nueva.pop('expirationDate'))
+            cookies_a_usar.append(nueva)
+
+    # Inyección
+    for c in cookies_a_usar:
+        try:
+            # Selenium es estricto, solo pasamos los campos necesarios
+            cookie_limpia = {
+                'name': c['name'],
+                'value': c['value'],
+                'domain': c.get('domain', '.patched.to'),
+                'path': c.get('path', '/'),
+                'secure': c.get('secure', True)
+            }
+            if 'expiry' in c: cookie_limpia['expiry'] = int(c['expiry'])
+            
+            driver.add_cookie(cookie_limpia)
+        except Exception as e:
+            pass # Ignorar errores de cookies individuales
 
 def iniciar_navegador_docker():
-    print("🚀 Iniciando Chrome (CON PROXY para Login)...", flush=True)
+    print("🚀 Iniciando Chrome...", flush=True)
     chrome_options = Options()
     proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
     chrome_options.add_extension(proxy_plugin)
@@ -224,52 +234,60 @@ def iniciar_navegador_docker():
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--window-size=1280,1024") 
+    chrome_options.add_argument("--window-size=1920,1080")
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-    chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     service = Service("/usr/bin/chromedriver")
     driver = webdriver.Chrome(service=service, options=chrome_options)
     return driver
 
-def enviar_via_api(token, mensaje):
-    print(f"🚀 Enviando API (SIN PROXY)...", flush=True)
-    session = tls_client.Session(client_identifier="chrome_120", random_tls_extension_order=True)
-    
-    if BOT_STATE["active_cookies"]:
-        session.cookies.update(BOT_STATE["active_cookies"])
-    
-    headers = {
-        "accept": "application/json, text/plain, */*",
-        "authorization": token, 
-        "content-type": "application/json",
-        "origin": "https://patched.to",
-        "referer": "https://patched.to/",
-        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "x-api-key": "28c58f7376e44cdfb0f012039a82d13f"
-    }
-    
+def navegar_y_enviar(driver, mensaje):
     try:
-        resp = session.post(URL_API_SEND, headers=headers, json={"data": mensaje}, timeout_seconds=30)
-        return resp.status_code, resp.text
+        wait = WebDriverWait(driver, 10)
+        
+        # 1. BOTÓN MARKETPLACE
+        update_monitor(driver, "🖱️ Buscando botón Marketplace...")
+        btn_marketplace = wait.until(EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "#patched-chat ul.chat-channels > li:nth-child(3) > button")
+        ))
+        btn_marketplace.click()
+        update_monitor(driver, "✅ Click Marketplace")
+        time.sleep(2) 
+        
+        # 2. INPUT
+        update_monitor(driver, "⌨️ Escribiendo mensaje...")
+        input_box = wait.until(EC.element_to_be_clickable(
+            (By.CSS_SELECTOR, "#patched-chat form input[type='text']")
+        ))
+        
+        input_box.click()
+        input_box.clear()
+        
+        for letra in mensaje:
+            input_box.send_keys(letra)
+            time.sleep(random.uniform(0.01, 0.05))
+            
+        time.sleep(0.5)
+        input_box.send_keys(Keys.RETURN)
+        
+        return True, "Enviado"
     except Exception as e:
-        return 0, str(e)
+        return False, str(e)
 
 def procesar_comandos_usuario(driver):
     if BOT_STATE["command_queue"]:
         cmd = BOT_STATE["command_queue"].pop(0)
         accion = cmd["action"]
         update_monitor(driver, f"⚙️ Comando: {accion}")
-        
         try:
             if accion == "refresh": 
                 driver.refresh()
-                cosechar_cookies_frescas(driver) 
+                guardar_cookies_frescas(driver)
             elif accion == "click_cloudflare":
                 try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
                 except: ActionChains(driver).move_by_offset(100, 200).click().perform()
-            elif accion == "reinject_cookies":
+            elif accion == "force_login":
                 driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_semilla(driver)
+                inyectar_cookies_inteligente(driver)
                 driver.get(URL_HOME)
         except Exception as e:
             update_monitor(driver, f"❌ Error comando: {e}")
@@ -283,75 +301,53 @@ def procesar_comandos_usuario(driver):
 def run_bot_logic():
     time.sleep(5)
     driver = None
-    ultimo_token = None
     
     while True:
         try:
             if driver is None:
                 driver = iniciar_navegador_docker()
+                
+                # --- FASE DE INYECCIÓN INTELIGENTE ---
                 driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_semilla(driver)
+                inyectar_cookies_inteligente(driver) # <--- AQUI DECIDE CUALES USAR
+                
                 driver.get("https://patched.to/")
-                cosechar_cookies_frescas(driver)
+                
+                # Guardamos las cookies nada más entrar por si acaso
+                guardar_cookies_frescas(driver)
 
             if procesar_comandos_usuario(driver): continue
 
-            # Buscar Token
-            logs = driver.get_log('performance')
-            for entry in logs:
-                if "chat.patched.to/subscribe" in str(entry) and "token=" in str(entry):
-                    try:
-                        msg = json.loads(entry['message'])['message']
-                        url = msg['params']['request']['url']
-                        parsed = urllib.parse.urlparse(url)
-                        nuevo_token = urllib.parse.parse_qs(parsed.query)['token'][0]
-                        if nuevo_token != ultimo_token:
-                            notificar_telegram(f"💎 <b>Token Nuevo:</b>\n<code>{nuevo_token[:20]}...</code>")
-                            ultimo_token = nuevo_token
-                    except: pass
-
-            # Chequeo Login y Envío
+            # CHEQUEO DE LOGIN
             if "VirusNTO" in driver.page_source:
-                cosechar_cookies_frescas(driver) 
-
-                if ultimo_token:
-                    mensaje = next(mensajes_rotativos)
+                # Si estamos logueados, guardamos cookies de nuevo (las más valiosas)
+                guardar_cookies_frescas(driver)
+                
+                mensaje = next(mensajes_rotativos)
+                update_monitor(driver, "🤖 Secuencia de envío iniciada...")
+                
+                exito, log = navegar_y_enviar(driver, mensaje)
+                
+                if exito:
+                    # Guardamos cookies justo después de enviar (suelen rotar ahí)
+                    guardar_cookies_frescas(driver)
                     
-                    # --- AVISO DE INTENTO ---
-                    update_monitor(driver, "⚡ Intentando enviar mensaje...")
-                    notificar_telegram("⚡ <b>Iniciando Envío (Directo/Sin Proxy)...</b>")
+                    update_monitor(driver, "✅ ENVIADO EXITOSAMENTE")
+                    notificar_telegram(f"✅ <b>SHOUT ENVIADO</b>")
                     
-                    status, respuesta = enviar_via_api(ultimo_token, mensaje)
+                    tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
+                    proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
+                    update_monitor(driver, f"💤 Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
                     
-                    if status in [200, 201]:
-                        update_monitor(driver, "✅ ENVIADO")
-                        notificar_telegram("✅ <b>MENSAJE ENVIADO CON ÉXITO</b>")
-                        
-                        # DORMIR (Éxito)
-                        tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
-                        time.sleep(tiempo_dormir)
-
-                    else:
-                        # --- REPORTE DE ERROR DETALLADO A TELEGRAM ---
-                        # Limpiamos el HTML para que no rompa el formato de Telegram
-                        resp_limpia = str(respuesta).replace("<", "&lt;").replace(">", "&gt;")[:600]
-                        
-                        error_msg = f"❌ <b>ERROR AL ENVIAR</b>\n"
-                        error_msg += f"<b>Status:</b> <code>{status}</code>\n"
-                        error_msg += f"<b>Log:</b>\n<pre>{resp_limpia}</pre>"
-                        
-                        notificar_telegram(error_msg)
-                        update_monitor(driver, f"❌ Error API: {status}")
-                        
-                        # Si es 530/401, refrescamos token
-                        if status in [401, 530]:
-                            ultimo_token = None
-                            driver.refresh()
-                            
-                        time.sleep(30) # Esperar antes de reintentar
+                    # Pausa larga (Simulación de espera)
+                    # Nota: Mantenemos el driver abierto para no perder cookies
+                    time.sleep(tiempo_dormir)
+                    
+                    # Al despertar, refrescamos página
+                    driver.refresh()
                 else:
-                    update_monitor(driver, "⚠️ Logueado. Esperando Token...")
-                    time.sleep(5)
+                    update_monitor(driver, f"❌ Fallo: {log}")
+                    time.sleep(30)
             else:
                 update_monitor(driver, "⚠️ NO LOGUEADO")
                 time.sleep(10)
