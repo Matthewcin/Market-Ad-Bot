@@ -20,13 +20,12 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.action_chains import ActionChains
 
 # ==========================================
-#  DATOS DEL PROXY
+#  DATOS DEL PROXY (SOLO PARA SELENIUM)
 # ==========================================
 PROXY_HOST = "lite.flashproxy.io"
 PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
-PROXY_STRING = f"http://{PROXY_USER}:{PROXY_PASS}@{PROXY_HOST}:{PROXY_PORT}"
 
 # ==========================================
 #  COOKIES SEMILLA
@@ -46,12 +45,8 @@ COOKIES_RAW = [
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
 
-# TIEMPOS DE ESPERA (En Minutos)
-MIN_MINUTOS_EXITO = 45  # Si envía bien, espera casi 1 hora
-MAX_MINUTOS_EXITO = 65
-
-MIN_MINUTOS_ERROR = 5   # Si falla, espera 5 min (no 10 seg) para no quemar proxy
-
+MIN_MINUTOS = 31
+MAX_MINUTOS = 36
 URL_HOME = "https://patched.to/" 
 URL_API_SEND = "https://chat2.patched.to/message/marketplace"
 
@@ -79,8 +74,8 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V8 - Slow & Steady</title>
-    <meta http-equiv="refresh" content="30">
+    <title>Bot V10 - Telegram Debugger</title>
+    <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
         .monitor { border: 2px solid #0f0; padding: 10px; margin-bottom: 10px; text-align: center; }
@@ -111,7 +106,7 @@ HTML_PANEL = """
         </div>
         <div class="box">
             <h3>Info</h3>
-            <p>Cookies Frescas: {{ cookie_count }}</p>
+            <p>Cookies Activas: {{ cookie_count }}</p>
         </div>
     </div>
     <h3>Log HTML:</h3>
@@ -142,9 +137,18 @@ def command():
 # ==========================================
 
 def notificar_telegram(msg):
+    """Envía mensaje a Telegram. Soporta HTML básico."""
     try:
         import requests
-        requests.get(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={msg}")
+        # Usamos POST para soportar mensajes largos
+        requests.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+            data={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": msg,
+                "parse_mode": "HTML"
+            }
+        )
     except: pass
 
 def update_monitor(driver, status):
@@ -208,11 +212,10 @@ def cosechar_cookies_frescas(driver):
     for c in cookies_browser:
         cookies_dict[c['name']] = c['value']
     BOT_STATE["active_cookies"] = cookies_dict
-    print(f"🌾 Cosechadas {len(cookies_dict)} cookies frescas.", flush=True)
     return cookies_dict
 
 def iniciar_navegador_docker():
-    print("🚀 Iniciando Chrome...", flush=True)
+    print("🚀 Iniciando Chrome (CON PROXY para Login)...", flush=True)
     chrome_options = Options()
     proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
     chrome_options.add_extension(proxy_plugin)
@@ -229,10 +232,8 @@ def iniciar_navegador_docker():
     return driver
 
 def enviar_via_api(token, mensaje):
-    print(f"🚀 Enviando API (Token + Cookies Frescas)...", flush=True)
-    
+    print(f"🚀 Enviando API (SIN PROXY)...", flush=True)
     session = tls_client.Session(client_identifier="chrome_120", random_tls_extension_order=True)
-    session.proxies = {"http": PROXY_STRING, "https": PROXY_STRING}
     
     if BOT_STATE["active_cookies"]:
         session.cookies.update(BOT_STATE["active_cookies"])
@@ -248,8 +249,7 @@ def enviar_via_api(token, mensaje):
     }
     
     try:
-        # AUMENTAMOS EL TIMEOUT A 60 SEGUNDOS
-        resp = session.post(URL_API_SEND, headers=headers, json={"data": mensaje}, timeout_seconds=60)
+        resp = session.post(URL_API_SEND, headers=headers, json={"data": mensaje}, timeout_seconds=30)
         return resp.status_code, resp.text
     except Exception as e:
         return 0, str(e)
@@ -287,7 +287,6 @@ def run_bot_logic():
     
     while True:
         try:
-            # 1. INICIO
             if driver is None:
                 driver = iniciar_navegador_docker()
                 driver.get("https://patched.to/404_page_does_not_exist")
@@ -295,10 +294,9 @@ def run_bot_logic():
                 driver.get("https://patched.to/")
                 cosechar_cookies_frescas(driver)
 
-            # 2. COMANDOS
             if procesar_comandos_usuario(driver): continue
 
-            # 3. BUSCAR TOKEN
+            # Buscar Token
             logs = driver.get_log('performance')
             for entry in logs:
                 if "chat.patched.to/subscribe" in str(entry) and "token=" in str(entry):
@@ -306,67 +304,60 @@ def run_bot_logic():
                         msg = json.loads(entry['message'])['message']
                         url = msg['params']['request']['url']
                         parsed = urllib.parse.urlparse(url)
-                        ultimo_token = urllib.parse.parse_qs(parsed.query)['token'][0]
-                        notificar_telegram("💎 Token Capturado!")
+                        nuevo_token = urllib.parse.parse_qs(parsed.query)['token'][0]
+                        if nuevo_token != ultimo_token:
+                            notificar_telegram(f"💎 <b>Token Nuevo:</b>\n<code>{nuevo_token[:20]}...</code>")
+                            ultimo_token = nuevo_token
                     except: pass
 
-            # 4. INTENTO DE ENVÍO
-            tiempo_dormir = 0 # Inicializar variable
-
+            # Chequeo Login y Envío
             if "VirusNTO" in driver.page_source:
                 cosechar_cookies_frescas(driver) 
 
                 if ultimo_token:
                     mensaje = next(mensajes_rotativos)
-                    update_monitor(driver, "⚡ Enviando API...")
+                    
+                    # --- AVISO DE INTENTO ---
+                    update_monitor(driver, "⚡ Intentando enviar mensaje...")
+                    notificar_telegram("⚡ <b>Iniciando Envío (Directo/Sin Proxy)...</b>")
                     
                     status, respuesta = enviar_via_api(ultimo_token, mensaje)
                     
                     if status in [200, 201]:
                         update_monitor(driver, "✅ ENVIADO")
-                        notificar_telegram("✅ Shout enviado")
-                        # ÉXITO: Dormir 45-65 mins
-                        tiempo_dormir = random.uniform(MIN_MINUTOS_EXITO, MAX_MINUTOS_EXITO) * 60
+                        notificar_telegram("✅ <b>MENSAJE ENVIADO CON ÉXITO</b>")
                         
-                    elif status == 0:
-                        # ERROR CONEXIÓN PROXY
-                        update_monitor(driver, f"❌ Error de Conexión Proxy (0): {respuesta}")
-                        # FALLO: Dormir 5 mins para dejar descansar al proxy
-                        tiempo_dormir = MIN_MINUTOS_ERROR * 60
-                        
-                    elif status in [401, 530]:
-                        update_monitor(driver, f"❌ Error {status}. Refrescando...")
-                        ultimo_token = None
-                        driver.refresh()
-                        # No dormimos mucho, solo esperamos a recargar
-                        time.sleep(10)
-                        continue
-                        
+                        # DORMIR (Éxito)
+                        tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
+                        time.sleep(tiempo_dormir)
+
                     else:
-                        update_monitor(driver, f"⚠️ Error API Desconocido: {status}")
-                        tiempo_dormir = MIN_MINUTOS_ERROR * 60
+                        # --- REPORTE DE ERROR DETALLADO A TELEGRAM ---
+                        # Limpiamos el HTML para que no rompa el formato de Telegram
+                        resp_limpia = str(respuesta).replace("<", "&lt;").replace(">", "&gt;")[:600]
+                        
+                        error_msg = f"❌ <b>ERROR AL ENVIAR</b>\n"
+                        error_msg += f"<b>Status:</b> <code>{status}</code>\n"
+                        error_msg += f"<b>Log:</b>\n<pre>{resp_limpia}</pre>"
+                        
+                        notificar_telegram(error_msg)
+                        update_monitor(driver, f"❌ Error API: {status}")
+                        
+                        # Si es 530/401, refrescamos token
+                        if status in [401, 530]:
+                            ultimo_token = None
+                            driver.refresh()
+                            
+                        time.sleep(30) # Esperar antes de reintentar
                 else:
-                    update_monitor(driver, "⚠️ Esperando Token...")
+                    update_monitor(driver, "⚠️ Logueado. Esperando Token...")
                     time.sleep(5)
-                    continue
             else:
                 update_monitor(driver, "⚠️ NO LOGUEADO")
                 time.sleep(10)
-                continue
 
-            # 5. DORMIR (Si corresponde)
-            if tiempo_dormir > 0:
-                proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
-                update_monitor(driver, f"💤 Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
-                
-                # Bucle de espera para no bloquear comandos del usuario mientras duerme
-                steps = int(tiempo_dormir / 5)
-                for _ in range(steps):
-                    time.sleep(5)
-                    # Si quieres despertar al bot mientras duerme, podrías chequear una flag aquí
-                    
         except Exception as e:
-            update_monitor(driver, f"🔥 Crash General: {e}")
+            update_monitor(driver, f"🔥 Crash: {e}")
             if driver: driver.quit()
             driver = None
             time.sleep(60)
