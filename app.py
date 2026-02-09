@@ -20,34 +20,18 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 # ==========================================
-#  DATOS DEL PROXY
+#  CONFIGURACIÓN GLOBAL
 # ==========================================
+TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
+TELEGRAM_CHAT_ID = "-5172904911" 
+
 PROXY_HOST = "lite.flashproxy.io"
 PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
-# ==========================================
-#  COOKIES SEMILLA
-# ==========================================
-COOKIES_RAW = [
-    {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
-]
-
-# ==========================================
-#  CONFIGURACIÓN
-# ==========================================
-TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
-TELEGRAM_CHAT_ID = "-5172904911" 
-
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
-URL_HOME = "https://patched.to/" 
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
@@ -57,6 +41,46 @@ LISTA_MENSAJES = [
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
 # ==========================================
+#  DEFINICIÓN DE FOROS (TARGETS)
+# ==========================================
+TARGETS = {
+    "Patched": {
+        "url": "https://patched.to/",
+        "login_check": "VirusNTO", # Texto para saber si estamos logueados
+        "selectors": {
+            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
+            "input_box": "#patched-chat form input[type='text']",
+            "btn_send": "#patched-chat form > div > div > button"
+        },
+        "cookies": [
+            {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
+        ]
+    },
+    "Voided": {
+        "url": "https://voided.to/",
+        "login_check": "messageInput", # Si vemos el input, estamos logueados
+        "selectors": {
+            "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
+            "input_box": "#messageInput",
+            "btn_send": "#sendMessageButton"
+        },
+        "cookies": [
+            {"name": "sid", "value": "40b546d6915a752b674bfcd94c1fb47a", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1770578867", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "2cQdoJooJo1xpQolMKntZYHxgKzySp5R", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1770577785", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "mybbuser", "value": "155_4nU0HMQWpYNek2yeaHEYB4YyVTUzqjZg9v5dKZ2CmBE7mvxK72", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax"}
+        ]
+    }
+}
+
+# ==========================================
 #  MEMORIA DEL BOT
 # ==========================================
 BOT_STATE = {
@@ -64,7 +88,7 @@ BOT_STATE = {
     "page_source": "",         
     "current_status": "Iniciando...",
     "command_queue": [],
-    "cookies_frescas": []
+    "cookies_frescas": { "Patched": [], "Voided": [] } # Almacén separado
 }
 
 app = Flask(__name__)
@@ -73,7 +97,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V13 - Precision Clicker</title>
+    <title>Bot V14 - MultiTarget</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -83,7 +107,6 @@ HTML_PANEL = """
         .box { border: 1px solid #444; padding: 10px; background: #111; }
         button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
         button:hover { background: #007700; }
-        .info { color: #aaa; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -100,11 +123,11 @@ HTML_PANEL = """
             <h3>⚡ Acciones</h3>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="force_login"><button type="submit">🍪 Re-inyectar Mejor Cookie</button></form>
         </div>
         <div class="box">
             <h3>🧠 Memoria</h3>
-            <p>Cookies Frescas Guardadas: <strong>{{ cookies_qty }}</strong></p>
+            <p>Patched Cookies: {{ p_cookies }}</p>
+            <p>Voided Cookies: {{ v_cookies }}</p>
         </div>
     </div>
 </body>
@@ -119,7 +142,8 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  cookies_qty=len(BOT_STATE["cookies_frescas"]))
+                                  p_cookies=len(BOT_STATE["cookies_frescas"]["Patched"]),
+                                  v_cookies=len(BOT_STATE["cookies_frescas"]["Voided"]))
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -181,25 +205,27 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
         zp.writestr("background.js", background_js)
     return os.path.abspath(plugin_file)
 
-def guardar_cookies_frescas(driver):
+def guardar_cookies_frescas(driver, nombre_foro):
     cookies = driver.get_cookies()
     if len(cookies) > 0:
-        BOT_STATE["cookies_frescas"] = cookies
-        print(f"💾 Cosechadas {len(cookies)} cookies frescas.", flush=True)
+        BOT_STATE["cookies_frescas"][nombre_foro] = cookies
+        print(f"💾 {nombre_foro}: Cosechadas {len(cookies)} cookies frescas.", flush=True)
 
-def inyectar_cookies_inteligente(driver):
+def inyectar_cookies(driver, nombre_foro):
+    """Lógica inteligente: Usa frescas si hay, si no, usa semilla"""
     cookies_a_usar = []
-    if len(BOT_STATE["cookies_frescas"]) > 0:
-        print("🍪 Usando Cookies FRESCAS...", flush=True)
-        cookies_a_usar = BOT_STATE["cookies_frescas"]
+    
+    if len(BOT_STATE["cookies_frescas"][nombre_foro]) > 0:
+        print(f"🍪 {nombre_foro}: Usando Cookies FRESCAS (Memoria)...", flush=True)
+        cookies_a_usar = BOT_STATE["cookies_frescas"][nombre_foro]
     else:
-        print("🍪 Usando Cookies SEMILLA...", flush=True)
+        print(f"🍪 {nombre_foro}: Usando Cookies SEMILLA (Config)...", flush=True)
+        raw = TARGETS[nombre_foro]["cookies"]
         ahora = int(time.time())
-        for c in COOKIES_RAW:
+        for c in raw:
             nueva = c.copy()
             if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
             if 'lastactive' in nueva['name']: nueva['value'] = str(ahora)
-            if 'expirationDate' in nueva: nueva['expiry'] = int(nueva.pop('expirationDate'))
             cookies_a_usar.append(nueva)
 
     for c in cookies_a_usar:
@@ -207,7 +233,7 @@ def inyectar_cookies_inteligente(driver):
             cookie_limpia = {
                 'name': c['name'],
                 'value': c['value'],
-                'domain': c.get('domain', '.patched.to'),
+                'domain': c.get('domain', f".{nombre_foro.lower()}.to"),
                 'path': c.get('path', '/'),
                 'secure': c.get('secure', True)
             }
@@ -231,48 +257,34 @@ def iniciar_navegador_docker():
     driver = webdriver.Chrome(service=service, options=chrome_options)
     return driver
 
-def navegar_y_enviar(driver, mensaje):
+def ejecutar_shout(driver, nombre_foro, mensaje):
+    config = TARGETS[nombre_foro]
+    sels = config["selectors"]
+    
     try:
-        wait = WebDriverWait(driver, 10)
+        wait = WebDriverWait(driver, 15)
         
         # 1. CLICK CANAL MARKETPLACE
-        update_monitor(driver, "🖱️ Buscando botón Marketplace...")
-        btn_marketplace = wait.until(EC.element_to_be_clickable(
-            (By.CSS_SELECTOR, "#patched-chat ul.chat-channels > li:nth-child(3) > button")
-        ))
+        update_monitor(driver, f"[{nombre_foro}] 🖱️ Buscando botón Marketplace...")
+        btn_marketplace = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"])))
         btn_marketplace.click()
-        update_monitor(driver, "✅ Click Marketplace")
         time.sleep(2) 
         
-        # 2. ESCRIBIR MENSAJE
-        # LOG DEL MENSAJE QUE SE ENVIARÁ
-        update_monitor(driver, f"📝 Escribiendo: {mensaje[:50]}...") 
-        
-        input_box = wait.until(EC.element_to_be_clickable(
-            (By.CSS_SELECTOR, "#patched-chat form input[type='text']")
-        ))
-        
+        # 2. ESCRIBIR
+        update_monitor(driver, f"[{nombre_foro}] 📝 Escribiendo...") 
+        input_box = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         input_box.click()
         input_box.clear()
         
         for letra in mensaje:
             input_box.send_keys(letra)
             time.sleep(random.uniform(0.01, 0.05))
-            
         time.sleep(0.5)
         
-        # 3. CLICK BOTÓN DE ENVIAR (Nuevo Paso V13)
-        update_monitor(driver, "🚀 Buscando botón de ENVIAR...")
-        
-        # Usamos un selector un poco más flexible pero manteniendo la estructura
-        # Original: #patched-chat > div.chat-container > div.\@relative > form > div > div > button
-        # Simplificado seguro: #patched-chat form > div > div > button
-        btn_enviar = wait.until(EC.element_to_be_clickable(
-            (By.CSS_SELECTOR, "#patched-chat form > div > div > button")
-        ))
-        
+        # 3. ENVIAR
+        update_monitor(driver, f"[{nombre_foro}] 🚀 Click Enviar...")
+        btn_enviar = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"])))
         btn_enviar.click()
-        update_monitor(driver, "🖱️ CLIC EN ENVIAR REALIZADO")
         
         return True, "Enviado"
     except Exception as e:
@@ -284,24 +296,17 @@ def procesar_comandos_usuario(driver):
         accion = cmd["action"]
         update_monitor(driver, f"⚙️ Comando: {accion}")
         try:
-            if accion == "refresh": 
-                driver.refresh()
-                guardar_cookies_frescas(driver)
+            if accion == "refresh": driver.refresh()
             elif accion == "click_cloudflare":
                 try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
                 except: ActionChains(driver).move_by_offset(100, 200).click().perform()
-            elif accion == "force_login":
-                driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_inteligente(driver)
-                driver.get(URL_HOME)
-        except Exception as e:
-            update_monitor(driver, f"❌ Error comando: {e}")
+        except: pass
         time.sleep(3)
         return True
     return False
 
 # ==========================================
-#  BUCLE PRINCIPAL
+#  BUCLE PRINCIPAL (MULTI-TARGET)
 # ==========================================
 def run_bot_logic():
     time.sleep(5)
@@ -311,41 +316,66 @@ def run_bot_logic():
         try:
             if driver is None:
                 driver = iniciar_navegador_docker()
-                driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_inteligente(driver) 
-                driver.get("https://patched.to/")
-                guardar_cookies_frescas(driver)
 
-            if procesar_comandos_usuario(driver): continue
-
-            # CHEQUEO DE LOGIN
-            if "VirusNTO" in driver.page_source:
-                guardar_cookies_frescas(driver)
+            # BUCLE PARA CADA FORO
+            mensaje_ciclo = next(mensajes_rotativos)
+            
+            for nombre_foro, config in TARGETS.items():
+                update_monitor(driver, f"🌍 Iniciando ciclo: {nombre_foro}")
                 
-                mensaje = next(mensajes_rotativos)
-                update_monitor(driver, "🤖 Secuencia de envío iniciada...")
+                # 1. Preparar Contexto
+                driver.delete_all_cookies()
+                driver.get(config["url"] + "404_page_context") # Ir al dominio para poder poner cookies
+                inyectar_cookies(driver, nombre_foro)
                 
-                exito, log = navegar_y_enviar(driver, mensaje)
+                # 2. Ir al Home
+                driver.get(config["url"])
                 
-                if exito:
-                    guardar_cookies_frescas(driver)
-                    update_monitor(driver, "✅ MENSAJE COMPLETADO")
-                    notificar_telegram(f"✅ <b>MENSAJE ENVIADO</b>\nContenido: {mensaje[:30]}...")
-                    
-                    tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
-                    proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
-                    update_monitor(driver, f"💤 Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
-                    time.sleep(tiempo_dormir)
-                    driver.refresh()
+                # 3. Espera breve por Cloudflare
+                time.sleep(5)
+                procesar_comandos_usuario(driver) # Oportunidad para clickar si sale CF
+                
+                # 4. Verificar Login
+                login_ok = False
+                if config["login_check"] in driver.page_source:
+                    login_ok = True
                 else:
-                    update_monitor(driver, f"❌ Fallo: {log}")
-                    time.sleep(30)
-            else:
-                update_monitor(driver, "⚠️ NO LOGUEADO")
+                    # Intento extra de espera
+                    time.sleep(5)
+                    if config["login_check"] in driver.page_source: login_ok = True
+
+                if login_ok:
+                    guardar_cookies_frescas(driver, nombre_foro)
+                    
+                    exito, log = ejecutar_shout(driver, nombre_foro, mensaje_ciclo)
+                    
+                    if exito:
+                        guardar_cookies_frescas(driver, nombre_foro) # Guardar por si rotaron
+                        update_monitor(driver, f"✅ {nombre_foro}: ENVIADO")
+                        notificar_telegram(f"✅ <b>SHOUT ENVIADO: {nombre_foro}</b>")
+                    else:
+                        update_monitor(driver, f"❌ {nombre_foro} Fallo: {log}")
+                        # Captura de pantalla del error
+                        try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
+                        except: pass
+                else:
+                    update_monitor(driver, f"⚠️ {nombre_foro}: NO LOGUEADO (Revisar Panel)")
+                    # Damos tiempo para intervención manual si es necesario
+                    time.sleep(5)
+
+                # Pequeña pausa entre foros
                 time.sleep(10)
 
+            # FIN DEL CICLO COMPLETO
+            tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
+            proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
+            update_monitor(driver, f"💤 Ciclo terminado. Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
+            
+            # Mantener driver vivo pero durmiendo
+            time.sleep(tiempo_dormir)
+
         except Exception as e:
-            update_monitor(driver, f"🔥 Crash: {e}")
+            update_monitor(driver, f"🔥 Crash General: {e}")
             if driver: driver.quit()
             driver = None
             time.sleep(60)
