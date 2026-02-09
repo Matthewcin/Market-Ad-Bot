@@ -12,6 +12,7 @@ from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
 # --- LIBRERÍAS ---
+import tls_client 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
@@ -19,73 +20,35 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.action_chains import ActionChains
 
 # ==========================================
-#  DATOS DEL PROXY (RESIDENCIAL)
+#  DATOS DEL PROXY
 # ==========================================
 PROXY_HOST = "lite.flashproxy.io"
 PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
+PROXY_STRING = f"http://{PROXY_USER}:{PROXY_PASS}@{PROXY_HOST}:{PROXY_PORT}"
 
 # ==========================================
-#  TUS COOKIES (YA INCLUIDAS AQUÍ)
+#  COOKIES SEMILLA (Solo para el primer arranque)
 # ==========================================
-# He puesto las que me pasaste en formato RAW. 
-# El script se encargará de limpiarlas.
 COOKIES_RAW = [
-    {
-        "name": "mybb[lastvisit]",
-        "value": "1769977017",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True
-    },
-    {
-        "name": "mybb[lastactive]",
-        "value": "1770496207",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True
-    },
-    {
-        "name": "sid",
-        "value": "2b104506353778b844157bbe32b863ce",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True
-    },
-    {
-        "name": "loginattempts",
-        "value": "1",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True
-    },
-    {
-        "name": "my2fa_token",
-        "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True
-    },
-    {
-        "name": "mybbuser",
-        "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05",
-        "domain": ".patched.to",
-        "path": "/",
-        "secure": True,
-        "sameSite": "Lax" # Selenium prefiere mayúscula inicial
-    }
+    {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
 ]
 
 # ==========================================
-#  CONFIGURACIÓN GENERAL
+#  CONFIGURACIÓN
 # ==========================================
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
-
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 URL_HOME = "https://patched.to/" 
+URL_API_SEND = "https://chat2.patched.to/message/marketplace"
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
@@ -102,19 +65,17 @@ BOT_STATE = {
     "page_source": "",         
     "current_status": "Iniciando...",
     "command_queue": [],
-    "cookies_json": None 
+    "cookies_json": None,
+    "active_cookies": {} # <--- AQUÍ GUARDAREMOS LAS COOKIES FRESCAS
 }
 
-# ==========================================
-#  SERVIDOR FLASK
-# ==========================================
 app = Flask(__name__)
 
 HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V4 - Cookie Cleaner</title>
+    <title>Bot V7 - Cookie Harvester</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -140,26 +101,13 @@ HTML_PANEL = """
     <div class="controls">
         <div class="box">
             <h3>⚡ Acciones</h3>
-            <form action="/cmd" method="post" style="margin-bottom:5px;">
-                <input type="hidden" name="action" value="click_cloudflare">
-                <button type="submit">🖱️ Click Cloudflare</button>
-            </form>
-            <form action="/cmd" method="post">
-                <input type="hidden" name="action" value="refresh">
-                <button type="submit">🔄 Refrescar</button>
-            </form>
-             <form action="/cmd" method="post" style="margin-top:5px;">
-                <input type="hidden" name="action" value="reinject_cookies">
-                <button type="submit">🍪 Re-Inyectar Cookies RAW</button>
-            </form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar & Cosechar</button></form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="reinject_cookies"><button type="submit">🍪 Reiniciar Cookies Base</button></form>
         </div>
         <div class="box">
-            <h3>💉 Inyectar JS</h3>
-            <form action="/cmd" method="post">
-                <input type="hidden" name="action" value="execute_js">
-                <textarea name="payload" rows="3" placeholder="document.querySelector('button').click()"></textarea>
-                <button type="submit">Ejecutar</button>
-            </form>
+            <h3>🧪 Info</h3>
+            <p>Cookies Activas: {{ cookie_count }}</p>
         </div>
     </div>
     <h3>Log HTML:</h3>
@@ -176,17 +124,17 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  page_content=BOT_STATE["page_source"])
+                                  page_content=BOT_STATE["page_source"],
+                                  cookie_count=len(BOT_STATE["active_cookies"]))
 
 @app.route('/cmd', methods=['POST'])
 def command():
     action = request.form.get('action')
-    payload = request.form.get('payload')
-    BOT_STATE["command_queue"].append({"action": action, "payload": payload})
+    BOT_STATE["command_queue"].append({"action": action, "payload": None})
     return redirect(url_for('panel'))
 
 # ==========================================
-#  LÓGICA DEL BOT
+#  LÓGICA
 # ==========================================
 
 def notificar_telegram(msg):
@@ -239,63 +187,76 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
         zp.writestr("background.js", background_js)
     return os.path.abspath(plugin_file)
 
-def inyectar_cookies_seguras(driver):
-    """Limpia y formatea las cookies RAW para que Selenium no falle"""
-    print("🍪 Procesando cookies RAW...", flush=True)
-    
-    # Actualizar timestamps
+def inyectar_cookies_semilla(driver):
+    """Inyecta las cookies viejas solo para entrar la primera vez"""
+    print("🍪 Inyectando cookies semilla...", flush=True)
     ahora = int(time.time())
-    
     for c in COOKIES_RAW:
-        # Crear nueva cookie limpia
-        nueva_cookie = {}
-        
-        # 1. Copiar campos básicos
-        nueva_cookie['name'] = c.get('name')
-        nueva_cookie['value'] = c.get('value')
-        nueva_cookie['domain'] = c.get('domain', '.patched.to')
-        nueva_cookie['path'] = c.get('path', '/')
-        nueva_cookie['secure'] = c.get('secure', True)
-        
-        # 2. Manejar SameSite (Selenium es muy estricto con esto)
-        if 'sameSite' in c and c['sameSite'] in ['Strict', 'Lax', 'None']:
-             nueva_cookie['sameSite'] = c['sameSite']
-        
-        # 3. Manejar Expiración (Cambiar de expirationDate float a expiry int)
-        if 'expirationDate' in c:
-            nueva_cookie['expiry'] = int(c['expirationDate'])
-            
-        # 4. Actualizar las de tiempo de MyBB (opcional pero recomendado)
-        if 'lastvisit' in nueva_cookie['name']:
-             nueva_cookie['value'] = str(ahora - 300)
-        if 'lastactive' in nueva_cookie['name']:
-             nueva_cookie['value'] = str(ahora)
+        nueva = c.copy()
+        if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
+        if 'lastactive' in nueva['name']: nueva['value'] = str(ahora)
+        if 'expirationDate' in nueva: nueva['expiry'] = int(nueva.pop('expirationDate'))
+        try: driver.add_cookie(nueva)
+        except: pass
 
-        # 5. Intentar añadir
-        try:
-            driver.add_cookie(nueva_cookie)
-            print(f"   -> Cookie añadida: {nueva_cookie['name']}", flush=True)
-        except Exception as e:
-            print(f"   ⚠️ Error añadiendo cookie {nueva_cookie['name']}: {e}", flush=True)
+def cosechar_cookies_frescas(driver):
+    """
+    ROBA LAS COOKIES ACTUALES DEL NAVEGADOR
+    Y las guarda en la memoria del bot para usarlas en la API.
+    """
+    cookies_browser = driver.get_cookies()
+    cookies_dict = {}
+    
+    for c in cookies_browser:
+        cookies_dict[c['name']] = c['value']
+    
+    BOT_STATE["active_cookies"] = cookies_dict
+    print(f"🌾 Cosechadas {len(cookies_dict)} cookies frescas del navegador.", flush=True)
+    return cookies_dict
 
 def iniciar_navegador_docker():
-    print("🚀 Configurando Chrome con PROXY...", flush=True)
+    print("🚀 Iniciando Chrome...", flush=True)
     chrome_options = Options()
     proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
     chrome_options.add_extension(proxy_plugin)
-
     chrome_options.binary_location = "/usr/bin/chromium"
     chrome_options.add_argument("--headless") 
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--window-size=1280,1024")
+    chrome_options.add_argument("--window-size=1280,1024") 
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
-    
     service = Service("/usr/bin/chromedriver")
     driver = webdriver.Chrome(service=service, options=chrome_options)
     return driver
+
+def enviar_via_api(token, mensaje):
+    print(f"🚀 Enviando API (Token + Cookies Frescas)...", flush=True)
+    
+    session = tls_client.Session(client_identifier="chrome_120", random_tls_extension_order=True)
+    session.proxies = {"http": PROXY_STRING, "https": PROXY_STRING}
+    
+    # --- AQUÍ ESTÁ EL CAMBIO CLAVE ---
+    # Usamos las cookies que acabamos de robarle al navegador
+    if BOT_STATE["active_cookies"]:
+        session.cookies.update(BOT_STATE["active_cookies"])
+    
+    headers = {
+        "accept": "application/json, text/plain, */*",
+        "authorization": token, 
+        "content-type": "application/json",
+        "origin": "https://patched.to",
+        "referer": "https://patched.to/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "x-api-key": "28c58f7376e44cdfb0f012039a82d13f"
+    }
+    
+    try:
+        resp = session.post(URL_API_SEND, headers=headers, json={"data": mensaje})
+        return resp.status_code, resp.text
+    except Exception as e:
+        return 0, str(e)
 
 def procesar_comandos_usuario(driver):
     if BOT_STATE["command_queue"]:
@@ -304,39 +265,24 @@ def procesar_comandos_usuario(driver):
         update_monitor(driver, f"⚙️ Comando: {accion}")
         
         try:
-            if accion == "refresh": driver.refresh()
-            elif accion == "execute_js": driver.execute_script(cmd["payload"])
+            if accion == "refresh": 
+                driver.refresh()
+                cosechar_cookies_frescas(driver) # Cosechar al refrescar manual
             elif accion == "click_cloudflare":
-                try:
-                    driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
-                except:
-                    ActionChains(driver).move_by_offset(100, 200).click().perform()
+                try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
+                except: ActionChains(driver).move_by_offset(100, 200).click().perform()
             elif accion == "reinject_cookies":
                 driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_seguras(driver)
+                inyectar_cookies_semilla(driver)
                 driver.get(URL_HOME)
-
         except Exception as e:
             update_monitor(driver, f"❌ Error comando: {e}")
         time.sleep(3)
         return True
     return False
 
-def enviar_mensaje_desde_navegador(driver, token, mensaje):
-    script_js = f"""
-    var xhr = new XMLHttpRequest();
-    xhr.open("POST", "https://chat2.patched.to/message/marketplace", false);
-    xhr.setRequestHeader("authorization", "{token}");
-    xhr.setRequestHeader("content-type", "application/json");
-    xhr.setRequestHeader("x-api-key", "28c58f7376e44cdfb0f012039a82d13f");
-    xhr.send(JSON.stringify({{"data": "{mensaje}"}}));
-    return xhr.status;
-    """
-    try: return driver.execute_script(script_js)
-    except: return 0
-
 # ==========================================
-#  BUCLE PRINCIPAL
+#  BUCLE PRINCIPAL (FLUJO COMPLETO)
 # ==========================================
 def run_bot_logic():
     time.sleep(5)
@@ -348,11 +294,15 @@ def run_bot_logic():
             if driver is None:
                 driver = iniciar_navegador_docker()
                 
-                # 1. Estrategia de Inyección Limpia
+                # 1. Inyectar Semilla (Viejas)
                 driver.get("https://patched.to/404_page_does_not_exist")
-                inyectar_cookies_seguras(driver)
+                inyectar_cookies_semilla(driver)
                 
+                # 2. Cargar Web
                 driver.get("https://patched.to/")
+                
+                # 3. ¡COSECHAR! (Robamos las nuevas que asignó el servidor)
+                cosechar_cookies_frescas(driver)
 
             if procesar_comandos_usuario(driver): continue
 
@@ -370,23 +320,37 @@ def run_bot_logic():
 
             # Chequeo Login
             if "VirusNTO" in driver.page_source:
+                # Cada vez que confirmamos login, refrescamos nuestra copia de cookies
+                # por si el servidor las rotó silenciosamente
+                cosechar_cookies_frescas(driver) 
+
                 if ultimo_token:
                     mensaje = next(mensajes_rotativos)
-                    status = enviar_mensaje_desde_navegador(driver, ultimo_token, mensaje)
+                    update_monitor(driver, "⚡ Enviando API (Sincronizada)...")
+                    
+                    status, respuesta = enviar_via_api(ultimo_token, mensaje)
+                    
                     if status in [200, 201]:
                         update_monitor(driver, "✅ ENVIADO")
                         notificar_telegram("✅ Shout enviado")
                         minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
                         time.sleep(minutos * 60)
-                    elif status == 401:
-                        update_monitor(driver, "❌ Token 401")
+                    elif status == 530: # Cloudflare TLS Fingerprint block
+                        update_monitor(driver, "❌ Error 530. Refrescando...")
+                        ultimo_token = None 
+                        driver.refresh()
+                    elif status == 401: # Token Vencido
+                        update_monitor(driver, "❌ Error 401. Token nuevo requerido.")
                         ultimo_token = None
                         driver.refresh()
+                    else:
+                        update_monitor(driver, f"⚠️ Error API: {status}")
+                        time.sleep(10)
                 else:
                     update_monitor(driver, "⚠️ Logueado. Esperando Token...")
                     time.sleep(5)
             else:
-                update_monitor(driver, "⚠️ NO LOGUEADO - Revisa cookies")
+                update_monitor(driver, "⚠️ NO LOGUEADO - Revisa Panel")
                 time.sleep(10)
 
         except Exception as e:
