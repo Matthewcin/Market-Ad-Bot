@@ -7,6 +7,7 @@ import sys
 import json
 import urllib.parse
 import base64
+import zipfile
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
@@ -15,25 +16,19 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.action_chains import ActionChains
 
 # ==========================================
-#  VARIABLES GLOBALES (Memoria del Bot)
+#  DATOS DEL PROXY (RESIDENCIAL)
 # ==========================================
-BOT_STATE = {
-    "screenshot_base64": "",   
-    "page_source": "",         
-    "current_status": "Iniciando...",
-    "captcha_solution": None,  
-    "waiting_for_user": False  
-}
+PROXY_HOST = "lite.flashproxy.io"
+PROXY_PORT = 6969
+PROXY_USER = "Be0FNhDM"
+PROXY_PASS = "1sUoEgRq"
 
 # ==========================================
 #  TUS DATOS
 # ==========================================
-COOKIE_SID = "2b104506353778b844157bbe32b863ce"
-COOKIE_2FA = "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH"
-COOKIE_USER = "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05"
-
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
 
@@ -49,7 +44,18 @@ LISTA_MENSAJES = [
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
 # ==========================================
-#  SERVIDOR FLASK (PANEL DE CONTROL VISUAL)
+#  MEMORIA DEL BOT
+# ==========================================
+BOT_STATE = {
+    "screenshot_base64": "",   
+    "page_source": "",         
+    "current_status": "Iniciando con Proxy...",
+    "command_queue": [], 
+    "cookies_json": None 
+}
+
+# ==========================================
+#  SERVIDOR FLASK (PANEL)
 # ==========================================
 app = Flask(__name__)
 
@@ -57,64 +63,90 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Panel Cyborg - Patched Bot</title>
+    <title>Mando a Distancia Bot (Proxy Activo)</title>
     <meta http-equiv="refresh" content="10">
     <style>
-        body { font-family: monospace; background: #1a1a1a; color: #0f0; padding: 20px; }
-        .box { border: 1px solid #444; padding: 15px; margin-bottom: 20px; background: #222; }
-        img { max-width: 100%; border: 2px solid #fff; }
-        input, button { padding: 10px; font-size: 16px; }
-        button { background: #0f0; color: #000; border: none; cursor: pointer; }
-        .alert { color: #f00; font-weight: bold; }
+        body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
+        .monitor { border: 2px solid #0f0; padding: 10px; margin-bottom: 10px; text-align: center; }
+        img { max-width: 100%; border: 1px solid #fff; }
+        .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .box { border: 1px solid #444; padding: 10px; background: #111; }
+        button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
+        button:hover { background: #007700; }
+        input, textarea { width: 95%; padding: 8px; background: #222; color: #fff; border: 1px solid #555; }
+        .log { height: 100px; overflow-y: scroll; font-size: 10px; border: 1px solid #333; padding: 5px; color: #aaa; text-align: left;}
     </style>
 </head>
 <body>
-    <h1>🤖 Estado: {{ status }}</h1>
+    <h2>🤖 ESTADO: {{ status }}</h2>
     
-    <div class="box">
-        <h3>👁️ Visión del Bot (Screenshot)</h3>
+    <div class="monitor">
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
         {% else %}
-            <p>Esperando imagen...</p>
+            <h3>NO HAY IMAGEN</h3>
         {% endif %}
     </div>
 
-    {% if waiting %}
-    <div class="box" style="border-color: #f00;">
-        <h3 class="alert">⚠️ EL BOT NECESITA TU AYUDA</h3>
-        <form action="/solve" method="post">
-            <input type="text" name="solution" placeholder="Escribe el Captcha aquí..." required>
-            <button type="submit">🚀 ENVIAR SOLUCIÓN</button>
-        </form>
+    <div class="controls">
+        <div class="box">
+            <h3>⚡ Acciones</h3>
+            <form action="/cmd" method="post" style="margin-bottom:5px;">
+                <input type="hidden" name="action" value="click_cloudflare">
+                <button type="submit">🖱️ Click Cloudflare</button>
+            </form>
+            <form action="/cmd" method="post">
+                <input type="hidden" name="action" value="refresh">
+                <button type="submit">🔄 Refrescar</button>
+            </form>
+            <form action="/cmd" method="post" style="margin-top:5px;">
+                <input type="hidden" name="action" value="screenshot">
+                <button type="submit">📷 Foto</button>
+            </form>
+        </div>
+        <div class="box">
+            <h3>💉 Inyectar JS</h3>
+            <form action="/cmd" method="post">
+                <input type="hidden" name="action" value="execute_js">
+                <textarea name="payload" rows="3" placeholder="document.querySelector('button').click()"></textarea>
+                <button type="submit">Ejecutar</button>
+            </form>
+        </div>
+        <div class="box" style="grid-column: span 2;">
+            <h3>🍪 Inyectar Cookies</h3>
+            <form action="/cmd" method="post">
+                <input type="hidden" name="action" value="update_cookies">
+                <textarea name="payload" rows="2" placeholder='[{"name": "sid", "value": "..."}]'></textarea>
+                <button type="submit">Enviar Cookies</button>
+            </form>
+        </div>
     </div>
-    {% endif %}
+    
+    <h3>Log HTML:</h3>
+    <div class="log">{{ source[-1000:] if source else "..." }}</div>
 </body>
 </html>
 """
 
 @app.route('/')
-def home():
-    return redirect(url_for('panel'))
+def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  waiting=BOT_STATE["waiting_for_user"])
+                                  source=BOT_STATE["page_source"])
 
-@app.route('/solve', methods=['POST'])
-def solve_captcha():
-    solucion = request.form.get('solution')
-    if solucion:
-        BOT_STATE["captcha_solution"] = solucion
-        BOT_STATE["current_status"] = "Recibido: " + solucion
-        return "<h1>Solución Enviada. Volviendo...</h1><script>setTimeout(function(){window.location.href='/panel'}, 2000);</script>"
-    return "Error"
+@app.route('/cmd', methods=['POST'])
+def command():
+    action = request.form.get('action')
+    payload = request.form.get('payload')
+    BOT_STATE["command_queue"].append({"action": action, "payload": payload})
+    return redirect(url_for('panel'))
 
 # ==========================================
-#  LÓGICA DEL BOT
+#  LÓGICA DEL PROXY Y NAVEGADOR
 # ==========================================
 
 def notificar_telegram(msg):
@@ -123,79 +155,144 @@ def notificar_telegram(msg):
         requests.get(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={msg}")
     except: pass
 
-def update_debug_info(driver, status_msg):
-    print(status_msg, flush=True)
-    BOT_STATE["current_status"] = status_msg
+def update_monitor(driver, status):
+    print(status, flush=True)
+    BOT_STATE["current_status"] = status
     if driver:
         try:
             BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
+            BOT_STATE["page_source"] = driver.page_source
         except: pass
 
-def generar_cookies_frescas():
-    ahora = int(time.time())
-    return [
-        {"name": "mybb[lastvisit]", "value": str(ahora - 300), "domain": ".patched.to", "path": "/", "secure": True},
-        {"name": "mybb[lastactive]", "value": str(ahora), "domain": ".patched.to", "path": "/", "secure": True},
-        {"name": "sid", "value": COOKIE_SID, "domain": ".patched.to", "path": "/", "secure": True},
-        {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-        {"name": "my2fa_token", "value": COOKIE_2FA, "domain": ".patched.to", "path": "/", "secure": True},
-        {"name": "mybbuser", "value": COOKIE_USER, "domain": ".patched.to", "path": "/", "secure": True}
-    ]
+def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
+    """Crea una extensión de Chrome al vuelo para autenticar el proxy"""
+    manifest_json = """
+    {
+        "version": "1.0.0",
+        "manifest_version": 2,
+        "name": "Chrome Proxy",
+        "permissions": [
+            "proxy",
+            "tabs",
+            "unlimitedStorage",
+            "storage",
+            "<all_urls>",
+            "webRequest",
+            "webRequestBlocking"
+        ],
+        "background": {
+            "scripts": ["background.js"]
+        },
+        "minimum_chrome_version":"22.0.0"
+    }
+    """
+    background_js = f"""
+    var config = {{
+            mode: "fixed_servers",
+            rules: {{
+              singleProxy: {{
+                scheme: "http",
+                host: "{proxy_host}",
+                port: parseInt({proxy_port})
+              }},
+              bypassList: ["localhost"]
+            }}
+          }};
+
+    chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}});
+
+    function callbackFn(details) {{
+        return {{
+            authCredentials: {{
+                username: "{proxy_username}",
+                password: "{proxy_password}"
+            }}
+        }};
+    }}
+
+    chrome.webRequest.onAuthRequired.addListener(
+                callbackFn,
+                {{urls: ["<all_urls>"]}},
+                ['blocking']
+    );
+    """
+    plugin_file = 'proxy_auth_plugin.zip'
+    with zipfile.ZipFile(plugin_file, 'w') as zp:
+        zp.writestr("manifest.json", manifest_json)
+        zp.writestr("background.js", background_js)
+    return os.path.abspath(plugin_file)
 
 def iniciar_navegador_docker():
-    print("🚀 Iniciando Chrome en Docker...", flush=True)
+    print("🚀 Configurando Chrome con PROXY...", flush=True)
     chrome_options = Options()
+    
+    # --- CONFIGURACIÓN DEL PROXY ---
+    proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
+    chrome_options.add_extension(proxy_plugin)
+    # -------------------------------
+
     chrome_options.binary_location = "/usr/bin/chromium"
     chrome_options.add_argument("--headless") 
-    chrome_options.add_argument("--no-sandbox") 
+    chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--remote-debugging-port=9222")
+    chrome_options.add_argument("--window-size=1280,1024")
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    
+    # Habilitar logs
     chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     
     service = Service("/usr/bin/chromedriver")
     driver = webdriver.Chrome(service=service, options=chrome_options)
     return driver
 
-def buscar_token_en_logs(driver):
-    logs = driver.get_log('performance')
-    for entry in logs:
+def procesar_comandos_usuario(driver):
+    if BOT_STATE["command_queue"]:
+        cmd = BOT_STATE["command_queue"].pop(0)
+        accion = cmd["action"]
+        update_monitor(driver, f"⚙️ Comando: {accion}")
+        
         try:
-            log_json = json.loads(entry['message'])['message']
-            if log_json['method'] == 'Network.requestWillBeSent':
-                request_url = log_json['params']['request']['url']
-                if "chat.patched.to/subscribe" in request_url and "token=" in request_url:
-                    parsed = urllib.parse.urlparse(request_url)
-                    return urllib.parse.parse_qs(parsed.query)['token'][0]
-        except: continue
-    return None
+            if accion == "refresh": driver.refresh()
+            elif accion == "screenshot": pass
+            elif accion == "execute_js": driver.execute_script(cmd["payload"])
+            elif accion == "click_cloudflare":
+                try:
+                    driver.execute_script("""
+                        let shadow = document.querySelector('div').shadowRoot;
+                        shadow.querySelector('input').click();
+                    """)
+                except:
+                    ActionChains(driver).move_by_offset(100, 200).click().perform()
+            elif accion == "update_cookies":
+                nuevas = json.loads(cmd["payload"])
+                driver.get("https://patched.to/404_page_does_not_exist")
+                for c in nuevas:
+                    if "domain" not in c: c["domain"] = ".patched.to"
+                    try: driver.add_cookie(c)
+                    except: pass
+                driver.get(URL_HOME)
+        except Exception as e:
+            update_monitor(driver, f"❌ Error comando: {e}")
+        time.sleep(3)
+        return True
+    return False
 
 def enviar_mensaje_desde_navegador(driver, token, mensaje):
-    """
-    Inyecta JavaScript en el navegador para enviar el mensaje.
-    Esto evita el Error 530 porque usa la misma sesión del navegador.
-    """
     script_js = f"""
     var xhr = new XMLHttpRequest();
     xhr.open("POST", "https://chat2.patched.to/message/marketplace", false);
-    xhr.setRequestHeader("accept", "application/json, text/plain, */*");
     xhr.setRequestHeader("authorization", "{token}");
     xhr.setRequestHeader("content-type", "application/json");
     xhr.setRequestHeader("x-api-key", "28c58f7376e44cdfb0f012039a82d13f");
-    
     xhr.send(JSON.stringify({{"data": "{mensaje}"}}));
-    return xhr.status + "|" + xhr.responseText;
+    return xhr.status;
     """
-    try:
-        resultado = driver.execute_script(script_js)
-        status, texto = resultado.split("|", 1)
-        return int(status), texto
-    except Exception as e:
-        return 0, str(e)
+    try: return driver.execute_script(script_js)
+    except: return 0
 
 # ==========================================
-#  CEREBRO DEL BOT
+#  BUCLE PRINCIPAL
 # ==========================================
 def run_bot_logic():
     time.sleep(5)
@@ -205,91 +302,56 @@ def run_bot_logic():
     while True:
         try:
             if driver is None:
-                update_debug_info(None, "Iniciando Navegador...")
                 driver = iniciar_navegador_docker()
-                
-                driver.get("https://patched.to/404_page_does_not_exist") 
-                for cookie in generar_cookies_frescas():
-                    driver.add_cookie(cookie)
+                driver.get("https://patched.to/")
 
-            update_debug_info(driver, "Cargando Home...")
-            driver.get(URL_HOME)
-            time.sleep(20)
+            # 1. COMANDOS USUARIO
+            if procesar_comandos_usuario(driver): continue
+
+            # 2. LOGICA AUTOMATICA
+            update_monitor(driver, "Escaneando...")
             
-            # --- VERIFICACIÓN DE LOGIN ---
-            if "VirusNTO" in driver.page_source or "Sign Out" in driver.page_source:
-                update_debug_info(driver, "✅ Login OK.")
-            else:
-                update_debug_info(driver, "⚠️ LOGIN FALLIDO o CAPTCHA")
-                notificar_telegram("⚠️ Ayuda requerida. Ve al Panel.")
-                BOT_STATE["waiting_for_user"] = True
-                
-                while BOT_STATE["captcha_solution"] is None:
-                    time.sleep(2)
-                
-                solucion = BOT_STATE["captcha_solution"]
-                BOT_STATE["waiting_for_user"] = False
-                BOT_STATE["captcha_solution"] = None
-                
-                # Intentar aplicar solución (ajustar selector si es necesario)
-                try:
-                    driver.execute_script(f"document.querySelector('input[name*=\"captcha\"]').value = '{solucion}';")
-                    driver.find_element(By.CSS_SELECTOR, "input[type='submit']").click()
-                    time.sleep(10)
-                except: pass
+            # Buscar Token
+            logs = driver.get_log('performance')
+            for entry in logs:
+                if "chat.patched.to/subscribe" in str(entry) and "token=" in str(entry):
+                    try:
+                        msg = json.loads(entry['message'])['message']
+                        url = msg['params']['request']['url']
+                        parsed = urllib.parse.urlparse(url)
+                        ultimo_token = urllib.parse.parse_qs(parsed.query)['token'][0]
+                        notificar_telegram("💎 Token Capturado!")
+                    except: pass
 
-            # --- BUSCAR TOKEN ---
-            nuevo_token = buscar_token_en_logs(driver)
-            if nuevo_token:
-                ultimo_token = nuevo_token
-                update_debug_info(driver, "💎 Token capturado.")
-            else:
-                if not ultimo_token:
-                    update_debug_info(driver, "⚠️ Sin token. Reintentando...")
-                    if driver: driver.quit()
-                    driver = None
-                    continue
-
-            # --- ENVIAR MENSAJE (VÍA INYECCIÓN JS) ---
-            if ultimo_token:
-                mensaje = next(mensajes_rotativos)
-                
-                # AQUÍ ESTÁ EL CAMBIO CLAVE PARA EVITAR ERROR 530
-                status, resp = enviar_mensaje_desde_navegador(driver, ultimo_token, mensaje)
-                
-                if status in [200, 201]:
-                    update_debug_info(driver, "✅ Mensaje Enviado (JS Inject).")
-                    notificar_telegram("✅ Shout Enviado")
-                elif status == 401:
-                    update_debug_info(driver, "❌ Token 401. Reiniciando.")
-                    ultimo_token = None
-                    if driver: driver.quit()
-                    driver = None
-                    continue
+            # Chequeo Login
+            if "VirusNTO" in driver.page_source:
+                if ultimo_token:
+                    mensaje = next(mensajes_rotativos)
+                    status = enviar_mensaje_desde_navegador(driver, ultimo_token, mensaje)
+                    if status in [200, 201]:
+                        update_monitor(driver, "✅ ENVIADO")
+                        notificar_telegram("✅ Shout enviado")
+                        minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
+                        time.sleep(minutos * 60)
+                    elif status == 401:
+                        update_monitor(driver, "❌ Token 401")
+                        ultimo_token = None
+                        driver.refresh()
                 else:
-                     update_debug_info(driver, f"⚠️ Error JS: {status}")
-
-            update_debug_info(driver, "💤 Hibernando...")
-            # NO CERRAMOS EL DRIVER PARA MANTENER LA SESIÓN ACTIVA Y EVITAR 530
-            # Solo dormimos
-            
-            minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
-            time.sleep(minutos * 60)
+                    update_monitor(driver, "⚠️ Logueado sin Token (Esperando tráfico...)")
+                    time.sleep(5)
+            else:
+                update_monitor(driver, "⚠️ NO LOGUEADO - Esperando en Panel...")
+                time.sleep(5)
 
         except Exception as e:
-            update_debug_info(driver, f"🔥 Error: {e}")
-            if driver:
-                try: driver.quit()
-                except: pass
+            update_monitor(driver, f"🔥 Crash: {e}")
+            if driver: driver.quit()
             driver = None
-            time.sleep(60)
+            time.sleep(10)
 
 if __name__ != '__main__':
-    try:
-        hilo = threading.Thread(target=run_bot_logic)
-        hilo.daemon = True
-        hilo.start()
-    except: pass
+    threading.Thread(target=run_bot_logic, daemon=True).start()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
