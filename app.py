@@ -55,10 +55,11 @@ BOT_STATE = {
 }
 
 # ==========================================
-#  SERVIDOR FLASK (PANEL)
+#  SERVIDOR FLASK (PANEL ARREGLADO)
 # ==========================================
 app = Flask(__name__)
 
+# NOTA: He cambiado 'source' por 'page_content' en el HTML para evitar el error
 HTML_PANEL = """
 <!DOCTYPE html>
 <html>
@@ -84,7 +85,7 @@ HTML_PANEL = """
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
         {% else %}
-            <h3>NO HAY IMAGEN</h3>
+            <h3>NO HAY IMAGEN (Esperando al bot...)</h3>
         {% endif %}
     </div>
 
@@ -123,7 +124,7 @@ HTML_PANEL = """
     </div>
     
     <h3>Log HTML:</h3>
-    <div class="log">{{ source[-1000:] if source else "..." }}</div>
+    <div class="log">{{ page_content[-1000:] if page_content else "..." }}</div>
 </body>
 </html>
 """
@@ -133,10 +134,11 @@ def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
+    # Aquí estaba el error. Cambié 'source' por 'page_content'
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  source=BOT_STATE["page_source"])
+                                  page_content=BOT_STATE["page_source"])
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -342,7 +344,8 @@ def run_bot_logic():
                     time.sleep(5)
             else:
                 update_monitor(driver, "⚠️ NO LOGUEADO - Esperando en Panel...")
-                time.sleep(5)
+                # IMPORTANTE: Pausa para no saturar CPU ni logs
+                time.sleep(10) 
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}")
