@@ -27,7 +27,58 @@ PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
 # ==========================================
-#  TUS DATOS
+#  TUS COOKIES (YA INCLUIDAS AQUÍ)
+# ==========================================
+# He puesto las que me pasaste en formato RAW. 
+# El script se encargará de limpiarlas.
+COOKIES_RAW = [
+    {
+        "name": "mybb[lastvisit]",
+        "value": "1769977017",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True
+    },
+    {
+        "name": "mybb[lastactive]",
+        "value": "1770496207",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True
+    },
+    {
+        "name": "sid",
+        "value": "2b104506353778b844157bbe32b863ce",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True
+    },
+    {
+        "name": "loginattempts",
+        "value": "1",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True
+    },
+    {
+        "name": "my2fa_token",
+        "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True
+    },
+    {
+        "name": "mybbuser",
+        "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05",
+        "domain": ".patched.to",
+        "path": "/",
+        "secure": True,
+        "sameSite": "Lax" # Selenium prefiere mayúscula inicial
+    }
+]
+
+# ==========================================
+#  CONFIGURACIÓN GENERAL
 # ==========================================
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
@@ -49,22 +100,21 @@ mensajes_rotativos = cycle(LISTA_MENSAJES)
 BOT_STATE = {
     "screenshot_base64": "",   
     "page_source": "",         
-    "current_status": "Iniciando con Proxy...",
-    "command_queue": [], 
+    "current_status": "Iniciando...",
+    "command_queue": [],
     "cookies_json": None 
 }
 
 # ==========================================
-#  SERVIDOR FLASK (PANEL ARREGLADO)
+#  SERVIDOR FLASK
 # ==========================================
 app = Flask(__name__)
 
-# NOTA: He cambiado 'source' por 'page_content' en el HTML para evitar el error
 HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Mando a Distancia Bot (Proxy Activo)</title>
+    <title>Bot V4 - Cookie Cleaner</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -80,15 +130,13 @@ HTML_PANEL = """
 </head>
 <body>
     <h2>🤖 ESTADO: {{ status }}</h2>
-    
     <div class="monitor">
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
         {% else %}
-            <h3>NO HAY IMAGEN (Esperando al bot...)</h3>
+            <h3>NO HAY IMAGEN</h3>
         {% endif %}
     </div>
-
     <div class="controls">
         <div class="box">
             <h3>⚡ Acciones</h3>
@@ -100,9 +148,9 @@ HTML_PANEL = """
                 <input type="hidden" name="action" value="refresh">
                 <button type="submit">🔄 Refrescar</button>
             </form>
-            <form action="/cmd" method="post" style="margin-top:5px;">
-                <input type="hidden" name="action" value="screenshot">
-                <button type="submit">📷 Foto</button>
+             <form action="/cmd" method="post" style="margin-top:5px;">
+                <input type="hidden" name="action" value="reinject_cookies">
+                <button type="submit">🍪 Re-Inyectar Cookies RAW</button>
             </form>
         </div>
         <div class="box">
@@ -113,16 +161,7 @@ HTML_PANEL = """
                 <button type="submit">Ejecutar</button>
             </form>
         </div>
-        <div class="box" style="grid-column: span 2;">
-            <h3>🍪 Inyectar Cookies</h3>
-            <form action="/cmd" method="post">
-                <input type="hidden" name="action" value="update_cookies">
-                <textarea name="payload" rows="2" placeholder='[{"name": "sid", "value": "..."}]'></textarea>
-                <button type="submit">Enviar Cookies</button>
-            </form>
-        </div>
     </div>
-    
     <h3>Log HTML:</h3>
     <div class="log">{{ page_content[-1000:] if page_content else "..." }}</div>
 </body>
@@ -134,7 +173,6 @@ def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
-    # Aquí estaba el error. Cambié 'source' por 'page_content'
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["current_status"],
                                   screenshot=BOT_STATE["screenshot_base64"],
@@ -148,7 +186,7 @@ def command():
     return redirect(url_for('panel'))
 
 # ==========================================
-#  LÓGICA DEL PROXY Y NAVEGADOR
+#  LÓGICA DEL BOT
 # ==========================================
 
 def notificar_telegram(msg):
@@ -167,24 +205,13 @@ def update_monitor(driver, status):
         except: pass
 
 def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
-    """Crea una extensión de Chrome al vuelo para autenticar el proxy"""
     manifest_json = """
     {
         "version": "1.0.0",
         "manifest_version": 2,
         "name": "Chrome Proxy",
-        "permissions": [
-            "proxy",
-            "tabs",
-            "unlimitedStorage",
-            "storage",
-            "<all_urls>",
-            "webRequest",
-            "webRequestBlocking"
-        ],
-        "background": {
-            "scripts": ["background.js"]
-        },
+        "permissions": ["proxy", "tabs", "unlimitedStorage", "storage", "<all_urls>", "webRequest", "webRequestBlocking"],
+        "background": {"scripts": ["background.js"]},
         "minimum_chrome_version":"22.0.0"
     }
     """
@@ -200,23 +227,11 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
               bypassList: ["localhost"]
             }}
           }};
-
     chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}});
-
     function callbackFn(details) {{
-        return {{
-            authCredentials: {{
-                username: "{proxy_username}",
-                password: "{proxy_password}"
-            }}
-        }};
+        return {{ authCredentials: {{ username: "{proxy_username}", password: "{proxy_password}" }} }};
     }}
-
-    chrome.webRequest.onAuthRequired.addListener(
-                callbackFn,
-                {{urls: ["<all_urls>"]}},
-                ['blocking']
-    );
+    chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);
     """
     plugin_file = 'proxy_auth_plugin.zip'
     with zipfile.ZipFile(plugin_file, 'w') as zp:
@@ -224,14 +239,50 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
         zp.writestr("background.js", background_js)
     return os.path.abspath(plugin_file)
 
+def inyectar_cookies_seguras(driver):
+    """Limpia y formatea las cookies RAW para que Selenium no falle"""
+    print("🍪 Procesando cookies RAW...", flush=True)
+    
+    # Actualizar timestamps
+    ahora = int(time.time())
+    
+    for c in COOKIES_RAW:
+        # Crear nueva cookie limpia
+        nueva_cookie = {}
+        
+        # 1. Copiar campos básicos
+        nueva_cookie['name'] = c.get('name')
+        nueva_cookie['value'] = c.get('value')
+        nueva_cookie['domain'] = c.get('domain', '.patched.to')
+        nueva_cookie['path'] = c.get('path', '/')
+        nueva_cookie['secure'] = c.get('secure', True)
+        
+        # 2. Manejar SameSite (Selenium es muy estricto con esto)
+        if 'sameSite' in c and c['sameSite'] in ['Strict', 'Lax', 'None']:
+             nueva_cookie['sameSite'] = c['sameSite']
+        
+        # 3. Manejar Expiración (Cambiar de expirationDate float a expiry int)
+        if 'expirationDate' in c:
+            nueva_cookie['expiry'] = int(c['expirationDate'])
+            
+        # 4. Actualizar las de tiempo de MyBB (opcional pero recomendado)
+        if 'lastvisit' in nueva_cookie['name']:
+             nueva_cookie['value'] = str(ahora - 300)
+        if 'lastactive' in nueva_cookie['name']:
+             nueva_cookie['value'] = str(ahora)
+
+        # 5. Intentar añadir
+        try:
+            driver.add_cookie(nueva_cookie)
+            print(f"   -> Cookie añadida: {nueva_cookie['name']}", flush=True)
+        except Exception as e:
+            print(f"   ⚠️ Error añadiendo cookie {nueva_cookie['name']}: {e}", flush=True)
+
 def iniciar_navegador_docker():
     print("🚀 Configurando Chrome con PROXY...", flush=True)
     chrome_options = Options()
-    
-    # --- CONFIGURACIÓN DEL PROXY ---
     proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
     chrome_options.add_extension(proxy_plugin)
-    # -------------------------------
 
     chrome_options.binary_location = "/usr/bin/chromium"
     chrome_options.add_argument("--headless") 
@@ -240,8 +291,6 @@ def iniciar_navegador_docker():
     chrome_options.add_argument("--disable-gpu")
     chrome_options.add_argument("--window-size=1280,1024")
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-    
-    # Habilitar logs
     chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     
     service = Service("/usr/bin/chromedriver")
@@ -256,24 +305,17 @@ def procesar_comandos_usuario(driver):
         
         try:
             if accion == "refresh": driver.refresh()
-            elif accion == "screenshot": pass
             elif accion == "execute_js": driver.execute_script(cmd["payload"])
             elif accion == "click_cloudflare":
                 try:
-                    driver.execute_script("""
-                        let shadow = document.querySelector('div').shadowRoot;
-                        shadow.querySelector('input').click();
-                    """)
+                    driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
                 except:
                     ActionChains(driver).move_by_offset(100, 200).click().perform()
-            elif accion == "update_cookies":
-                nuevas = json.loads(cmd["payload"])
+            elif accion == "reinject_cookies":
                 driver.get("https://patched.to/404_page_does_not_exist")
-                for c in nuevas:
-                    if "domain" not in c: c["domain"] = ".patched.to"
-                    try: driver.add_cookie(c)
-                    except: pass
+                inyectar_cookies_seguras(driver)
                 driver.get(URL_HOME)
+
         except Exception as e:
             update_monitor(driver, f"❌ Error comando: {e}")
         time.sleep(3)
@@ -305,14 +347,15 @@ def run_bot_logic():
         try:
             if driver is None:
                 driver = iniciar_navegador_docker()
+                
+                # 1. Estrategia de Inyección Limpia
+                driver.get("https://patched.to/404_page_does_not_exist")
+                inyectar_cookies_seguras(driver)
+                
                 driver.get("https://patched.to/")
 
-            # 1. COMANDOS USUARIO
             if procesar_comandos_usuario(driver): continue
 
-            # 2. LOGICA AUTOMATICA
-            update_monitor(driver, "Escaneando...")
-            
             # Buscar Token
             logs = driver.get_log('performance')
             for entry in logs:
@@ -340,12 +383,11 @@ def run_bot_logic():
                         ultimo_token = None
                         driver.refresh()
                 else:
-                    update_monitor(driver, "⚠️ Logueado sin Token (Esperando tráfico...)")
+                    update_monitor(driver, "⚠️ Logueado. Esperando Token...")
                     time.sleep(5)
             else:
-                update_monitor(driver, "⚠️ NO LOGUEADO - Esperando en Panel...")
-                # IMPORTANTE: Pausa para no saturar CPU ni logs
-                time.sleep(10) 
+                update_monitor(driver, "⚠️ NO LOGUEADO - Revisa cookies")
+                time.sleep(10)
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}")
