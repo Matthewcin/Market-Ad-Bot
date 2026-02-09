@@ -41,9 +41,9 @@ LISTA_MENSAJES = [
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
 # ==========================================
-#  DEFINICIÓN DE FOROS (TARGETS)
+#  DATOS DE CADA BOT
 # ==========================================
-TARGETS = {
+BOT_CONFIGS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
@@ -81,14 +81,11 @@ TARGETS = {
 }
 
 # ==========================================
-#  MEMORIA DEL BOT
+#  MEMORIA COMPARTIDA (PANEL)
 # ==========================================
-BOT_STATE = {
-    "screenshot_base64": "",   
-    "page_source": "",         
-    "current_status": "Iniciando...",
-    "command_queue": [],
-    "cookies_frescas": { "Patched": [], "Voided": [] }
+GLOBAL_STATE = {
+    "Patched": { "status": "Iniciando...", "img": "", "cmd": [] },
+    "Voided":  { "status": "Iniciando...", "img": "", "cmd": [] }
 }
 
 app = Flask(__name__)
@@ -97,37 +94,71 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V15 - Emoji Fix</title>
-    <meta http-equiv="refresh" content="10">
+    <title>TWIN-ENGINE BOT V18</title>
+    <meta http-equiv="refresh" content="5">
     <style>
-        body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
-        .monitor { border: 2px solid #0f0; padding: 10px; margin-bottom: 10px; text-align: center; }
-        img { max-width: 100%; border: 1px solid #fff; }
-        .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        .box { border: 1px solid #444; padding: 10px; background: #111; }
-        button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
+        body { font-family: monospace; background: #111; color: #0f0; padding: 10px; display: flex; flex-direction: column; gap: 20px;}
+        h2 { text-align: center; margin: 5px; color: #fff; border-bottom: 1px solid #333; }
+        .dashboard { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+        .bot-panel { border: 2px solid #333; padding: 10px; width: 45%; background: #000; min-width: 300px; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .status { font-weight: bold; color: #ff0; }
+        img { width: 100%; border: 1px solid #444; margin-top: 10px; height: 300px; object-fit: cover; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+        button { padding: 8px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; }
         button:hover { background: #007700; }
+        .manual-form { margin-top: 10px; border-top: 1px solid #333; padding-top: 10px; }
+        input { width: 70%; padding: 5px; background: #222; color: white; border: 1px solid #555; }
     </style>
 </head>
 <body>
-    <h2>🤖 ESTADO: {{ status }}</h2>
-    <div class="monitor">
-        {% if screenshot %}
-            <img src="data:image/png;base64,{{ screenshot }}" />
-        {% else %}
-            <h3>NO HAY IMAGEN</h3>
-        {% endif %}
-    </div>
-    <div class="controls">
-        <div class="box">
-            <h3>⚡ Acciones</h3>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
+    <h2>🚀 TWIN-ENGINE CONTROL CENTER</h2>
+    
+    <div class="dashboard">
+        <div class="bot-panel">
+            <div class="header">
+                <span>PATCHED.TO</span>
+                <span class="status">{{ p_status }}</span>
+            </div>
+            {% if p_img %}
+                <img src="data:image/png;base64,{{ p_img }}" />
+            {% else %}
+                <div style="height:300px; display:flex; align-items:center; justify-content:center; border:1px solid #444;">NO SIGNAL</div>
+            {% endif %}
+            
+            <div class="controls">
+                <form action="/cmd/Patched" method="post"><input type="hidden" name="action" value="refresh"><button>🔄 Refresh</button></form>
+                <form action="/cmd/Patched" method="post"><input type="hidden" name="action" value="click_cf"><button>🖱️ Click CF</button></form>
+            </div>
+            <div class="manual-form">
+                <form action="/manual/Patched" method="post">
+                    <input type="text" name="msg" placeholder="Enviar mensaje manual..." required>
+                    <button>🚀</button>
+                </form>
+            </div>
         </div>
-        <div class="box">
-            <h3>🧠 Memoria</h3>
-            <p>Patched Cookies: {{ p_cookies }}</p>
-            <p>Voided Cookies: {{ v_cookies }}</p>
+
+        <div class="bot-panel">
+            <div class="header">
+                <span>VOIDED.TO</span>
+                <span class="status">{{ v_status }}</span>
+            </div>
+            {% if v_img %}
+                <img src="data:image/png;base64,{{ v_img }}" />
+            {% else %}
+                <div style="height:300px; display:flex; align-items:center; justify-content:center; border:1px solid #444;">NO SIGNAL</div>
+            {% endif %}
+            
+            <div class="controls">
+                <form action="/cmd/Voided" method="post"><input type="hidden" name="action" value="refresh"><button>🔄 Refresh</button></form>
+                <form action="/cmd/Voided" method="post"><input type="hidden" name="action" value="click_cf"><button>🖱️ Click CF</button></form>
+            </div>
+            <div class="manual-form">
+                <form action="/manual/Voided" method="post">
+                    <input type="text" name="msg" placeholder="Enviar mensaje manual..." required>
+                    <button>🚀</button>
+                </form>
+            </div>
         </div>
     </div>
 </body>
@@ -140,21 +171,26 @@ def home(): return redirect(url_for('panel'))
 @app.route('/panel')
 def panel():
     return render_template_string(HTML_PANEL, 
-                                  status=BOT_STATE["current_status"],
-                                  screenshot=BOT_STATE["screenshot_base64"],
-                                  p_cookies=len(BOT_STATE["cookies_frescas"]["Patched"]),
-                                  v_cookies=len(BOT_STATE["cookies_frescas"]["Voided"]))
+                                  p_status=GLOBAL_STATE["Patched"]["status"],
+                                  p_img=GLOBAL_STATE["Patched"]["img"],
+                                  v_status=GLOBAL_STATE["Voided"]["status"],
+                                  v_img=GLOBAL_STATE["Voided"]["img"])
 
-@app.route('/cmd', methods=['POST'])
-def command():
+@app.route('/cmd/<target>', methods=['POST'])
+def command(target):
     action = request.form.get('action')
-    BOT_STATE["command_queue"].append({"action": action})
+    GLOBAL_STATE[target]["cmd"].append({"action": action})
+    return redirect(url_for('panel'))
+
+@app.route('/manual/<target>', methods=['POST'])
+def manual_send(target):
+    msg = request.form.get('msg')
+    GLOBAL_STATE[target]["cmd"].append({"action": "manual_msg", "msg": msg})
     return redirect(url_for('panel'))
 
 # ==========================================
-#  LÓGICA
+#  FUNCIONES DE SOPORTE (COMUNES)
 # ==========================================
-
 def notificar_telegram(msg):
     try:
         import requests
@@ -162,15 +198,7 @@ def notificar_telegram(msg):
             data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
     except: pass
 
-def update_monitor(driver, status):
-    print(status, flush=True)
-    BOT_STATE["current_status"] = status
-    if driver:
-        try:
-            BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
-        except: pass
-
-def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
+def create_proxy_plugin():
     manifest_json = """
     {
         "version": "1.0.0",
@@ -187,15 +215,15 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
             rules: {{
               singleProxy: {{
                 scheme: "http",
-                host: "{proxy_host}",
-                port: parseInt({proxy_port})
+                host: "{PROXY_HOST}",
+                port: parseInt({PROXY_PORT})
               }},
               bypassList: ["localhost"]
             }}
           }};
     chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}});
     function callbackFn(details) {{
-        return {{ authCredentials: {{ username: "{proxy_username}", password: "{proxy_password}" }} }};
+        return {{ authCredentials: {{ username: "{PROXY_USER}", password: "{PROXY_PASS}" }} }};
     }}
     chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);
     """
@@ -205,182 +233,187 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
         zp.writestr("background.js", background_js)
     return os.path.abspath(plugin_file)
 
-def guardar_cookies_frescas(driver, nombre_foro):
-    cookies = driver.get_cookies()
-    if len(cookies) > 0:
-        BOT_STATE["cookies_frescas"][nombre_foro] = cookies
-        print(f"💾 {nombre_foro}: Cosechadas {len(cookies)} cookies frescas.", flush=True)
-
-def inyectar_cookies(driver, nombre_foro):
-    cookies_a_usar = []
-    
-    if len(BOT_STATE["cookies_frescas"][nombre_foro]) > 0:
-        print(f"🍪 {nombre_foro}: Usando Cookies FRESCAS (Memoria)...", flush=True)
-        cookies_a_usar = BOT_STATE["cookies_frescas"][nombre_foro]
-    else:
-        print(f"🍪 {nombre_foro}: Usando Cookies SEMILLA (Config)...", flush=True)
-        raw = TARGETS[nombre_foro]["cookies"]
-        ahora = int(time.time())
-        for c in raw:
+def inyectar_cookies(driver, raw_cookies, domain_suffix):
+    ahora = int(time.time())
+    for c in raw_cookies:
+        try:
             nueva = c.copy()
             if 'lastvisit' in nueva['name']: nueva['value'] = str(ahora - 300)
             if 'lastactive' in nueva['name']: nueva['value'] = str(ahora)
-            cookies_a_usar.append(nueva)
-
-    for c in cookies_a_usar:
-        try:
+            
             cookie_limpia = {
-                'name': c['name'],
-                'value': c['value'],
-                'domain': c.get('domain', f".{nombre_foro.lower()}.to"),
-                'path': c.get('path', '/'),
-                'secure': c.get('secure', True)
+                'name': nueva['name'],
+                'value': nueva['value'],
+                'domain': nueva.get('domain', domain_suffix),
+                'path': nueva.get('path', '/'),
+                'secure': nueva.get('secure', True)
             }
-            if 'expiry' in c: cookie_limpia['expiry'] = int(c['expiry'])
+            if 'expiry' in nueva: cookie_limpia['expiry'] = int(nueva['expiry'])
+            elif 'expirationDate' in nueva: cookie_limpia['expiry'] = int(nueva['expirationDate'])
+            
             driver.add_cookie(cookie_limpia)
         except: pass
 
-def iniciar_navegador_docker():
-    print("🚀 Iniciando Chrome...", flush=True)
+def init_driver():
     chrome_options = Options()
-    proxy_plugin = create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS)
-    chrome_options.add_extension(proxy_plugin)
+    chrome_options.add_extension(create_proxy_plugin())
     chrome_options.binary_location = "/usr/bin/chromium"
     chrome_options.add_argument("--headless") 
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
     chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--window-size=1920,1080")
+    # Reducimos un poco la ventana para ahorrar RAM
+    chrome_options.add_argument("--window-size=1280,1024") 
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     service = Service("/usr/bin/chromedriver")
-    driver = webdriver.Chrome(service=service, options=chrome_options)
-    return driver
-
-def ejecutar_shout(driver, nombre_foro, mensaje):
-    config = TARGETS[nombre_foro]
-    sels = config["selectors"]
-    
-    try:
-        wait = WebDriverWait(driver, 15)
-        
-        # 1. CLICK CANAL MARKETPLACE
-        update_monitor(driver, f"[{nombre_foro}] 🖱️ Buscando botón Marketplace...")
-        btn_marketplace = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"])))
-        btn_marketplace.click()
-        time.sleep(2) 
-        
-        # 2. ESCRIBIR (MODO JS PARA EMOJIS)
-        update_monitor(driver, f"[{nombre_foro}] 📝 Pegando mensaje (JS)...") 
-        input_box = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
-        
-        input_box.click() # Focus físico
-        time.sleep(0.5)
-
-        # Inyeccion JS: Setea el valor y dispara eventos para que React/Vue lo detecten
-        driver.execute_script("""
-            var elm = arguments[0];
-            elm.value = arguments[1];
-            elm.dispatchEvent(new Event('input', { bubbles: true }));
-            elm.dispatchEvent(new Event('change', { bubbles: true }));
-        """, input_box, mensaje)
-
-        time.sleep(1)
-        
-        # 3. ENVIAR
-        update_monitor(driver, f"[{nombre_foro}] 🚀 Click Enviar...")
-        btn_enviar = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"])))
-        btn_enviar.click()
-        
-        return True, "Enviado"
-    except Exception as e:
-        return False, str(e)
-
-def procesar_comandos_usuario(driver):
-    if BOT_STATE["command_queue"]:
-        cmd = BOT_STATE["command_queue"].pop(0)
-        accion = cmd["action"]
-        update_monitor(driver, f"⚙️ Comando: {accion}")
-        try:
-            if accion == "refresh": driver.refresh()
-            elif accion == "click_cloudflare":
-                try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
-                except: ActionChains(driver).move_by_offset(100, 200).click().perform()
-        except: pass
-        time.sleep(3)
-        return True
-    return False
+    return webdriver.Chrome(service=service, options=chrome_options)
 
 # ==========================================
-#  BUCLE PRINCIPAL (MULTI-TARGET)
+#  LÓGICA DEL WORKER (HILO)
 # ==========================================
-def run_bot_logic():
-    time.sleep(5)
+def worker_bot(target_name):
+    """Esta función corre en un hilo separado para cada foro"""
+    config = BOT_CONFIGS[target_name]
     driver = None
     
+    def update_status(msg):
+        print(f"[{target_name}] {msg}", flush=True)
+        GLOBAL_STATE[target_name]["status"] = msg
+        if driver:
+            try: GLOBAL_STATE[target_name]["img"] = driver.get_screenshot_as_base64()
+            except: pass
+
     while True:
         try:
             if driver is None:
-                driver = iniciar_navegador_docker()
-
-            # BUCLE PARA CADA FORO
-            mensaje_ciclo = next(mensajes_rotativos)
-            
-            for nombre_foro, config in TARGETS.items():
-                update_monitor(driver, f"🌍 Iniciando ciclo: {nombre_foro}")
+                update_status("🚀 Iniciando Motor...")
+                driver = init_driver()
                 
-                # 1. Preparar Contexto
-                driver.delete_all_cookies()
-                driver.get(config["url"] + "404_page_context") # Ir al dominio para poder poner cookies
-                inyectar_cookies(driver, nombre_foro)
+                # Contexto inicial
+                driver.get(config["url"] + "404_context")
+                domain_clean = "." + config["url"].split("//")[1].split("/")[0].replace("www.", "")
+                inyectar_cookies(driver, config["cookies"], domain_clean)
                 
-                # 2. Ir al Home
                 driver.get(config["url"])
-                
-                # 3. Espera breve por Cloudflare
-                time.sleep(5)
-                procesar_comandos_usuario(driver) 
-                
-                # 4. Verificar Login
-                login_ok = False
-                if config["login_check"] in driver.page_source:
-                    login_ok = True
-                else:
-                    time.sleep(5)
-                    if config["login_check"] in driver.page_source: login_ok = True
+                update_status("🌍 Página cargada")
 
-                if login_ok:
-                    guardar_cookies_frescas(driver, nombre_foro)
-                    
-                    exito, log = ejecutar_shout(driver, nombre_foro, mensaje_ciclo)
-                    
-                    if exito:
-                        guardar_cookies_frescas(driver, nombre_foro)
-                        update_monitor(driver, f"✅ {nombre_foro}: ENVIADO")
-                        notificar_telegram(f"✅ <b>SHOUT ENVIADO: {nombre_foro}</b>")
-                    else:
-                        update_monitor(driver, f"❌ {nombre_foro} Fallo: {log}")
-                        try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
-                        except: pass
-                else:
-                    update_monitor(driver, f"⚠️ {nombre_foro}: NO LOGUEADO")
-                    time.sleep(5)
+            # --- PROCESAR COMANDOS MANUALES ---
+            if GLOBAL_STATE[target_name]["cmd"]:
+                cmd = GLOBAL_STATE[target_name]["cmd"].pop(0)
+                accion = cmd["action"]
+                update_status(f"⚙️ Comando: {accion}")
+                
+                if accion == "refresh": driver.refresh()
+                elif accion == "click_cf":
+                    try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
+                    except: ActionChains(driver).move_by_offset(100, 200).click().perform()
+                elif accion == "manual_msg":
+                    # Envío manual inmediato
+                    msg = cmd["msg"]
+                    update_status(f"🚨 Envío Manual: {msg}")
+                    # Lógica de envío reutilizada (copiar de abajo)
+                    # ... (Simplificado: solo intentamos inyectar)
+                    sels = config["selectors"]
+                    wait = WebDriverWait(driver, 10)
+                    try:
+                        btn = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"])))
+                        btn.click()
+                        time.sleep(2)
+                        inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
+                        inp.click()
+                        driver.execute_script("""
+                            var el = arguments[0]; el.value = arguments[1];
+                            var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                            if(descriptor) descriptor.call(el, arguments[1]);
+                            el.dispatchEvent(new Event('input', {bubbles:true}));
+                            el.dispatchEvent(new Event('change', {bubbles:true}));
+                        """, inp, msg)
+                        time.sleep(1)
+                        wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
+                        update_status("✅ Manual Enviado")
+                    except Exception as ex:
+                        update_status(f"❌ Error Manual: {ex}")
+                
+                time.sleep(2)
+                continue
 
+            # --- LÓGICA AUTOMÁTICA ---
+            if config["login_check"] in driver.page_source:
+                # Estamos logueados, procedemos a enviar si toca
+                # (Aquí implementamos el timer simple)
+                
+                # Nota: En multihilo, rotamos mensaje localmente o compartimos
+                mensaje = next(mensajes_rotativos)
+                
+                update_status("🤖 Preparando Auto-Envío...")
+                
+                # ... Copiar lógica de envío ...
+                try:
+                    sels = config["selectors"]
+                    wait = WebDriverWait(driver, 15)
+                    
+                    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
+                    time.sleep(2)
+                    
+                    inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
+                    inp.click()
+                    
+                    driver.execute_script("""
+                        var el = arguments[0]; el.value = arguments[1];
+                        var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                        if(descriptor) descriptor.call(el, arguments[1]);
+                        el.dispatchEvent(new Event('input', {bubbles:true}));
+                        el.dispatchEvent(new Event('change', {bubbles:true}));
+                    """, inp, mensaje)
+                    
+                    time.sleep(1)
+                    wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
+                    
+                    update_status("✅ ENVIADO")
+                    notificar_telegram(f"✅ <b>{target_name}:</b> Enviado.")
+                    
+                    # DORMIR
+                    mins = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
+                    secs = mins * 60
+                    target_time = datetime.datetime.now() + datetime.timedelta(seconds=secs)
+                    
+                    # Loop de espera "despertable"
+                    while datetime.datetime.now() < target_time:
+                        update_status(f"💤 Durmiendo hasta {target_time.strftime('%H:%M')}")
+                        time.sleep(5)
+                        # Si entra comando manual, rompemos el sueño
+                        if GLOBAL_STATE[target_name]["cmd"]: break
+                    
+                    driver.refresh()
+                    
+                except Exception as e:
+                    update_status(f"❌ Error Envío: {str(e)[:50]}")
+                    time.sleep(30)
+            else:
+                update_status("⚠️ NO LOGUEADO (Esperando...)")
                 time.sleep(10)
 
-            # FIN DEL CICLO COMPLETO
-            tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
-            proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
-            update_monitor(driver, f"💤 Ciclo terminado. Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
-            time.sleep(tiempo_dormir)
-
         except Exception as e:
-            update_monitor(driver, f"🔥 Crash General: {e}")
+            update_status(f"🔥 Crash Hilo: {e}")
             if driver: driver.quit()
             driver = None
-            time.sleep(60)
+            time.sleep(30)
 
+# ==========================================
+#  ARRANQUE DE HILOS
+# ==========================================
 if __name__ != '__main__':
-    threading.Thread(target=run_bot_logic, daemon=True).start()
+    # HILO 1: Patched
+    t1 = threading.Thread(target=worker_bot, args=("Patched",), daemon=True)
+    t1.start()
+    
+    # HILO 2: Voided (Le damos 10 seg de retraso para no saturar CPU al inicio)
+    def start_voided_delayed():
+        time.sleep(10)
+        worker_bot("Voided")
+        
+    t2 = threading.Thread(target=start_voided_delayed, daemon=True)
+    t2.start()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000)
