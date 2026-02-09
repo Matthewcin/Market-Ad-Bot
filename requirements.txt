@@ -1,5 +1,6 @@
 flask
-tls_client
 requests
 gunicorn
+selenium
+webdriver-manager
 typing_extensions
