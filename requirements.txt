@@ -3,4 +3,5 @@ requests
 gunicorn
 selenium
 webdriver-manager
+tls_client
 typing_extensions
