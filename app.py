@@ -33,6 +33,7 @@ PROXY_PASS = "1sUoEgRq"
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 
+# Mensajes con Emojis (Voided los usará completos, Patched los limpiará)
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
@@ -41,12 +42,13 @@ LISTA_MENSAJES = [
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
 # ==========================================
-#  TARGETS (Tus Foros)
+#  TARGETS
 # ==========================================
 TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
+        "method": "PHYSICAL", # Patched requiere tecleo real
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
             "input_box": "#patched-chat form input[type='text']",
@@ -64,6 +66,7 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
+        "method": "JS_INJECTION", # Voided acepta JS y Emojis
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -98,7 +101,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V19 - Sequential Sniper</title>
+    <title>Bot V20 - Render Stable</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -133,7 +136,7 @@ HTML_PANEL = """
             <h3>📝 Envío Manual</h3>
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; padding:5px; margin-bottom:5px;">
-                    <option value="Patched"> Patriarched.to</option>
+                    <option value="Patched">Patched.to</option>
                     <option value="Voided">Voided.to</option>
                 </select>
                 <input type="text" name="msg" placeholder="Mensaje..." style="width:95%; padding:5px;" required>
@@ -171,8 +174,12 @@ def manual():
     return redirect(url_for('panel'))
 
 # ==========================================
-#  LÓGICA
+#  UTILIDADES
 # ==========================================
+
+def clean_text_for_bmp(text):
+    """Elimina Emojis para que Selenium no crashee en Linux al usar send_keys"""
+    return ''.join(c for c in text if c <= '\uFFFF')
 
 def notificar_telegram(msg):
     try:
@@ -251,7 +258,7 @@ def guardar_cookies(driver, target_name):
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
 def init_driver():
-    print("🚀 Levantando Chrome Mono-Core...", flush=True)
+    print("🚀 Levantando Chrome...", flush=True)
     options = Options()
     options.add_extension(create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS))
     options.binary_location = "/usr/bin/chromium"
@@ -266,6 +273,7 @@ def init_driver():
 def ejecutar_accion_foro(driver, target_name, mensaje):
     config = TARGETS[target_name]
     sels = config["selectors"]
+    method = config["method"]
     wait = WebDriverWait(driver, 15)
 
     try:
@@ -274,24 +282,48 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
         time.sleep(2)
         
-        # 2. ESCRIBIR (React Hack)
-        update_monitor(driver, f"📝 Escribiendo: {mensaje}", target_name)
+        # 2. ESCRIBIR
+        update_monitor(driver, f"📝 Escribiendo...", target_name)
         inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         inp.click()
         
-        driver.execute_script("""
-            var el = arguments[0]; el.value = arguments[1];
-            var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-            if(descriptor) descriptor.call(el, arguments[1]);
-            el.dispatchEvent(new Event('input', {bubbles:true}));
-            el.dispatchEvent(new Event('change', {bubbles:true}));
-        """, inp, mensaje)
+        if method == "PHYSICAL":
+            # --- MODO PATCHED (TECLEO FÍSICO) ---
+            # IMPORTANTE: Eliminamos emojis para evitar CRASH BMP en Linux
+            msg_clean = clean_text_for_bmp(mensaje)
+            
+            inp.clear()
+            for char in msg_clean:
+                inp.send_keys(char)
+                time.sleep(0.02) # Velocidad humana
+            
+            time.sleep(0.5)
+            inp.send_keys(Keys.RETURN) # Enter por seguridad
+            
+        else:
+            # --- MODO VOIDED (INYECCIÓN JS) ---
+            # Aquí sí permitimos Emojis
+            driver.execute_script("""
+                var el = arguments[0]; el.value = arguments[1];
+                var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                if(descriptor) descriptor.call(el, arguments[1]);
+                el.dispatchEvent(new Event('input', {bubbles:true}));
+                el.dispatchEvent(new Event('change', {bubbles:true}));
+            """, inp, mensaje)
         
         time.sleep(1)
         
         # 3. ENVIAR
         update_monitor(driver, "🚀 Enviando...", target_name)
-        wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
+        
+        # Intento de clic robusto
+        try:
+            btn = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"])))
+            btn.click()
+        except:
+            # Si falla el click normal, intentar click JS como fallback
+            driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
+            
         return True, "Enviado"
 
     except Exception as e:
@@ -305,11 +337,7 @@ def dormir_inteligente(driver, segundos):
             BOT_STATE["waking_up"] = False
             return True # Despertar
         
-        # Check comandos manuales durante el sueño
-        if procesar_comandos(driver): 
-            # Si hubo comando, seguimos despiertos un poco o volvemos a dormir?
-            # Mejor salir del sleep para reiniciar lógica
-            return True 
+        if procesar_comandos(driver): return True 
             
         time.sleep(2)
     return False
@@ -327,9 +355,8 @@ def procesar_comandos(driver):
         elif act == "manual":
             tgt = cmd["target"]
             msg = cmd["msg"]
-            update_monitor(driver, f"🚨 MODO MANUAL: {tgt}", tgt)
+            update_monitor(driver, f"🚨 MANUAL: {tgt}", tgt)
             
-            # Cambio de contexto manual
             config = TARGETS[tgt]
             driver.delete_all_cookies()
             driver.get(config["url"] + "404_pre")
@@ -344,7 +371,7 @@ def procesar_comandos(driver):
             else:
                 update_monitor(driver, "❌ MANUAL ERROR: No Login", tgt)
             
-            time.sleep(3) # Ver resultado
+            time.sleep(3)
             
         return True
     return False
@@ -361,28 +388,25 @@ def run_bot_logic():
             if driver is None:
                 driver = init_driver()
 
-            # --- CICLO AUTOMÁTICO ---
             mensaje = next(mensajes_rotativos)
             
-            # Recorremos cada foro UNO POR UNO
             for target_name in ["Patched", "Voided"]:
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Cargando...", target_name)
                 
-                # 1. Limpieza y Cookies
+                # 1. Contexto Limpio
                 driver.delete_all_cookies()
                 driver.get(config["url"] + "404_context")
                 inyectar_cookies(driver, target_name)
                 
-                # 2. Ir al sitio
+                # 2. Navegar
                 driver.get(config["url"])
                 
-                # 3. Esperar (y escuchar comandos)
                 for _ in range(3):
                     if procesar_comandos(driver): break
                     time.sleep(2)
                 
-                # 4. Verificar y Enviar
+                # 3. Acción
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
@@ -396,15 +420,13 @@ def run_bot_logic():
                 else:
                     update_monitor(driver, "⚠️ NO LOGUEADO", target_name)
                 
-                time.sleep(5) # Pequeña pausa entre foros
+                time.sleep(5)
 
-            # --- DORMIR ---
+            # DORMIR
             mins = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
             update_monitor(driver, f"💤 Durmiendo {mins:.1f} mins...", "System")
             
-            despertado = dormir_inteligente(driver, mins * 60)
-            if despertado:
-                update_monitor(driver, "⏰ DESPERTADO", "System")
+            dormir_inteligente(driver, mins * 60)
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}", "System")
