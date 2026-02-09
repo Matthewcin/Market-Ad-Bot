@@ -46,7 +46,7 @@ mensajes_rotativos = cycle(LISTA_MENSAJES)
 TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
-        "login_check": "VirusNTO", # Texto para saber si estamos logueados
+        "login_check": "VirusNTO",
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
             "input_box": "#patched-chat form input[type='text']",
@@ -63,7 +63,7 @@ TARGETS = {
     },
     "Voided": {
         "url": "https://voided.to/",
-        "login_check": "messageInput", # Si vemos el input, estamos logueados
+        "login_check": "messageInput",
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -88,7 +88,7 @@ BOT_STATE = {
     "page_source": "",         
     "current_status": "Iniciando...",
     "command_queue": [],
-    "cookies_frescas": { "Patched": [], "Voided": [] } # Almacén separado
+    "cookies_frescas": { "Patched": [], "Voided": [] }
 }
 
 app = Flask(__name__)
@@ -97,7 +97,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V14 - MultiTarget</title>
+    <title>Bot V15 - Emoji Fix</title>
     <meta http-equiv="refresh" content="10">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -212,7 +212,6 @@ def guardar_cookies_frescas(driver, nombre_foro):
         print(f"💾 {nombre_foro}: Cosechadas {len(cookies)} cookies frescas.", flush=True)
 
 def inyectar_cookies(driver, nombre_foro):
-    """Lógica inteligente: Usa frescas si hay, si no, usa semilla"""
     cookies_a_usar = []
     
     if len(BOT_STATE["cookies_frescas"][nombre_foro]) > 0:
@@ -270,16 +269,22 @@ def ejecutar_shout(driver, nombre_foro, mensaje):
         btn_marketplace.click()
         time.sleep(2) 
         
-        # 2. ESCRIBIR
-        update_monitor(driver, f"[{nombre_foro}] 📝 Escribiendo...") 
+        # 2. ESCRIBIR (MODO JS PARA EMOJIS)
+        update_monitor(driver, f"[{nombre_foro}] 📝 Pegando mensaje (JS)...") 
         input_box = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
-        input_box.click()
-        input_box.clear()
         
-        for letra in mensaje:
-            input_box.send_keys(letra)
-            time.sleep(random.uniform(0.01, 0.05))
+        input_box.click() # Focus físico
         time.sleep(0.5)
+
+        # Inyeccion JS: Setea el valor y dispara eventos para que React/Vue lo detecten
+        driver.execute_script("""
+            var elm = arguments[0];
+            elm.value = arguments[1];
+            elm.dispatchEvent(new Event('input', { bubbles: true }));
+            elm.dispatchEvent(new Event('change', { bubbles: true }));
+        """, input_box, mensaje)
+
+        time.sleep(1)
         
         # 3. ENVIAR
         update_monitor(driver, f"[{nombre_foro}] 🚀 Click Enviar...")
@@ -333,14 +338,13 @@ def run_bot_logic():
                 
                 # 3. Espera breve por Cloudflare
                 time.sleep(5)
-                procesar_comandos_usuario(driver) # Oportunidad para clickar si sale CF
+                procesar_comandos_usuario(driver) 
                 
                 # 4. Verificar Login
                 login_ok = False
                 if config["login_check"] in driver.page_source:
                     login_ok = True
                 else:
-                    # Intento extra de espera
                     time.sleep(5)
                     if config["login_check"] in driver.page_source: login_ok = True
 
@@ -350,28 +354,23 @@ def run_bot_logic():
                     exito, log = ejecutar_shout(driver, nombre_foro, mensaje_ciclo)
                     
                     if exito:
-                        guardar_cookies_frescas(driver, nombre_foro) # Guardar por si rotaron
+                        guardar_cookies_frescas(driver, nombre_foro)
                         update_monitor(driver, f"✅ {nombre_foro}: ENVIADO")
                         notificar_telegram(f"✅ <b>SHOUT ENVIADO: {nombre_foro}</b>")
                     else:
                         update_monitor(driver, f"❌ {nombre_foro} Fallo: {log}")
-                        # Captura de pantalla del error
                         try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
                         except: pass
                 else:
-                    update_monitor(driver, f"⚠️ {nombre_foro}: NO LOGUEADO (Revisar Panel)")
-                    # Damos tiempo para intervención manual si es necesario
+                    update_monitor(driver, f"⚠️ {nombre_foro}: NO LOGUEADO")
                     time.sleep(5)
 
-                # Pequeña pausa entre foros
                 time.sleep(10)
 
             # FIN DEL CICLO COMPLETO
             tiempo_dormir = random.uniform(MIN_MINUTOS, MAX_MINUTOS) * 60
             proximo = datetime.datetime.now() + datetime.timedelta(seconds=tiempo_dormir)
             update_monitor(driver, f"💤 Ciclo terminado. Durmiendo {tiempo_dormir/60:.1f} min. Próximo: {proximo.strftime('%H:%M')}")
-            
-            # Mantener driver vivo pero durmiendo
             time.sleep(tiempo_dormir)
 
         except Exception as e:
