@@ -10,33 +10,36 @@ from flask import Flask
 from itertools import cycle
 
 # --- LIBRERÍAS ---
-import tls_client # Para enviar el mensaje
+import tls_client 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
 from webdriver_manager.chrome import ChromeDriverManager
 
-# --- TUS DATOS ---
-# TUS COOKIES (Las que me pasaste)
-RAW_COOKIES = [
-    {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True}
-]
+# ==========================================
+#  CONFIGURACIÓN Y DATOS
+# ==========================================
 
+# 1. TUS COOKIES FIJAS (Autenticación)
+# Estas son las claves maestras. No cambian a menos que cierres sesión "en todos los dispositivos".
+COOKIE_SID = "2b104506353778b844157bbe32b863ce"
+COOKIE_2FA = "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH"
+COOKIE_USER = "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05"
+
+# 2. TELEGRAM
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
 
-# Tiempos
+# 3. TIEMPOS (Minutos)
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 
+# 4. URLs
 URL_HOME = "https://patched.to/" 
-URL_API_SEND = "https://chat2.patched.to/message/marketplace" # Endpoint para enviar
+URL_API_SEND = "https://chat2.patched.to/message/marketplace" 
 
+# 5. MENSAJES
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
@@ -44,12 +47,18 @@ LISTA_MENSAJES = [
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
-# --- SERVIDOR WEB ---
+# ==========================================
+#  SERVIDOR FLASK (Para UptimeRobot)
+# ==========================================
 app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot Sniffer Activo - Token Capture System Online"
+    return "Bot Sniffer Activo 24/7 - Sistema de Cookies Dinámicas"
+
+# ==========================================
+#  FUNCIONES DEL BOT
+# ==========================================
 
 def notificar_telegram(msg):
     try:
@@ -58,7 +67,22 @@ def notificar_telegram(msg):
     except:
         pass
 
-# --- LÓGICA DE INTERCEPCIÓN ---
+def generar_cookies_frescas():
+    """Genera el paquete de cookies con timestamps actualizados al momento actual"""
+    ahora = int(time.time())
+    hace_poco = ahora - 300 # 5 minutos atrás
+    
+    return [
+        # Timestamps dinámicos para parecer activo AHORA
+        {"name": "mybb[lastvisit]", "value": str(hace_poco), "domain": ".patched.to", "path": "/", "secure": True},
+        {"name": "mybb[lastactive]", "value": str(ahora), "domain": ".patched.to", "path": "/", "secure": True},
+        
+        # Credenciales fijas
+        {"name": "sid", "value": COOKIE_SID, "domain": ".patched.to", "path": "/", "secure": True},
+        {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+        {"name": "my2fa_token", "value": COOKIE_2FA, "domain": ".patched.to", "path": "/", "secure": True},
+        {"name": "mybbuser", "value": COOKIE_USER, "domain": ".patched.to", "path": "/", "secure": True}
+    ]
 
 def iniciar_navegador_sniffer():
     chrome_options = Options()
@@ -68,46 +92,44 @@ def iniciar_navegador_sniffer():
     chrome_options.add_argument("--disable-gpu")
     chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     
-    # IMPORTANTE: Habilitar logs de performance (CDP) para ver la red
+    # ACTIVAR LOGS DE RED (Performance) PARA CAPTURAR TOKEN
     chrome_options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     
     driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
     return driver
 
 def buscar_token_en_logs(driver):
-    """Revisa el tráfico de red del navegador buscando el token"""
-    print("🕵️ Escaneando tráfico de red...", flush=True)
-    logs = driver.get_log('performance') # Obtiene todos los eventos de red
+    """Analiza el tráfico de red buscando la URL del chat con el token"""
+    print("🕵️ Escaneando tráfico de red en busca de 'subscribe?token='...", flush=True)
+    logs = driver.get_log('performance')
     
     for entry in logs:
         try:
-            log_message = json.loads(entry['message'])['message']
+            log_json = json.loads(entry['message'])['message']
             
-            # Buscamos eventos de "Network.requestWillBeSent"
-            if log_message['method'] == 'Network.requestWillBeSent':
-                request_url = log_message['params']['request']['url']
+            # Buscamos peticiones salientes
+            if log_json['method'] == 'Network.requestWillBeSent':
+                request_url = log_json['params']['request']['url']
                 
-                # LA CLAVE: Buscamos la URL que descubriste
+                # FILTRO CLAVE: La URL que tú descubriste
                 if "chat.patched.to/subscribe" in request_url and "token=" in request_url:
-                    print(f"🎯 URL INTERCEPTADA: {request_url[:60]}...", flush=True)
+                    print(f"🎯 URL INTERCEPTADA: {request_url[:50]}...", flush=True)
                     
-                    # Parsear la URL para sacar el parametro 'token'
+                    # Extraer el token limpio
                     parsed = urllib.parse.urlparse(request_url)
                     captured_token = urllib.parse.parse_qs(parsed.query)['token'][0]
-                    
                     return captured_token
         except:
             continue
-            
     return None
 
 def enviar_mensaje_api(token, mensaje):
-    """Usa el token capturado para enviar mensaje vía API (más estable)"""
+    """Envía el mensaje usando el token capturado"""
     session = tls_client.Session(client_identifier="chrome_120", random_tls_extension_order=True)
     
     headers = {
         "accept": "application/json, text/plain, */*",
-        "authorization": token, # <--- EL TOKEN CAPTURADO
+        "authorization": token, # <--- AQUÍ VA EL TOKEN ROBADO
         "content-type": "application/json",
         "origin": "https://patched.to",
         "referer": "https://patched.to/",
@@ -121,93 +143,105 @@ def enviar_mensaje_api(token, mensaje):
     except Exception as e:
         return 0, str(e)
 
+# ==========================================
+#  LÓGICA PRINCIPAL (Bucle)
+# ==========================================
 def run_bot_logic():
-    print("🤖 Iniciando Bot Sniffer...", flush=True)
+    print("🤖 Iniciando Bot Híbrido (Selenium Sniffer + API)...", flush=True)
     time.sleep(5)
     
     driver = None
-    ultimo_token_valido = None
+    ultimo_token = None
     
     while True:
         try:
-            # 1. GESTIÓN DEL NAVEGADOR (SOLO PARA LOGIN Y TOKEN)
+            # 1. INICIAR NAVEGADOR Y COOKIES
             if driver is None:
                 driver = iniciar_navegador_sniffer()
                 
-                # Inyectar Cookies
-                print("🍪 Inyectando cookies...", flush=True)
-                driver.get("https://patched.to/404")
-                for cookie in RAW_COOKIES:
+                print("🍪 Inyectando cookies frescas...", flush=True)
+                driver.get("https://patched.to/404") # URL dummy del mismo dominio
+                
+                cookies = generar_cookies_frescas()
+                for cookie in cookies:
                     driver.add_cookie(cookie)
-            
-            # 2. REFRESCAR PÁGINA PARA GENERAR TRÁFICO
-            print("🔄 Cargando Shoutbox para provocar generación de token...", flush=True)
+
+            # 2. PROVOCAR TRÁFICO
+            print("🔄 Cargando Home para forzar generación de token...", flush=True)
             driver.get(URL_HOME)
-            time.sleep(15) # Damos tiempo a que el chat cargue y haga la petición /subscribe
+            time.sleep(20) # Esperamos a que el chat cargue y haga la petición
             
-            # 3. INTERCEPTAR EL TOKEN
-            token_encontrado = buscar_token_en_logs(driver)
+            # 3. CAPTURAR TOKEN
+            nuevo_token = buscar_token_en_logs(driver)
             
-            if token_encontrado:
-                print(f"💎 ¡TOKEN CAPTURADO! (Empieza por {token_encontrado[:15]}...)", flush=True)
-                ultimo_token_valido = token_encontrado
-                notificar_telegram("💎 <b>Token Capturado Exitosamente.</b> Login verificado.")
+            if nuevo_token:
+                print(f"💎 ¡TOKEN CAPTURADO! {nuevo_token[:15]}...", flush=True)
+                ultimo_token = nuevo_token
+                notificar_telegram("💎 Token fresco capturado. Login OK.")
             else:
-                print("⚠️ No se encontró el token en los logs de red. ¿Quizás login fallido?", flush=True)
-                if ultimo_token_valido:
-                    print("   -> Usando último token conocido por ahora.", flush=True)
+                print("⚠️ No se encontró token en la red.", flush=True)
+                if ultimo_token:
+                    print("   -> Intentaremos usar el último conocido.", flush=True)
                 else:
-                    print("   -> Reintentando ciclo de navegador...", flush=True)
+                    print("   -> Fallo crítico. Reintentando navegador...", flush=True)
                     driver.quit()
                     driver = None
-                    time.sleep(5)
+                    time.sleep(10)
                     continue
 
-            # 4. ENVIAR MENSAJE (USANDO API + TOKEN CAPTURADO)
-            if ultimo_token_valido:
+            # 4. ENVIAR MENSAJE
+            if ultimo_token:
                 mensaje_actual = next(mensajes_rotativos)
-                print(f"📨 Enviando mensaje vía API...", flush=True)
+                print(f"📨 Enviando: {mensaje_actual[:30]}...", flush=True)
                 
-                status, respuesta = enviar_mensaje_api(ultimo_token_valido, mensaje_actual)
+                status, respuesta = enviar_mensaje_api(ultimo_token, mensaje_actual)
                 
                 if status in [200, 201]:
-                    print(f"✅ ENVIADO EXITOSO: {mensaje_actual[:30]}...", flush=True)
-                    notificar_telegram(f"✅ <b>Mensaje Enviado</b> (Token Automático)")
+                    print("✅ MENSAJE ENVIADO CON ÉXITO", flush=True)
+                    notificar_telegram(f"✅ Shout Enviado")
                 elif status == 401:
-                    print("❌ El token capturado expiró o es inválido (401). Forzando reinicio de navegador.", flush=True)
+                    print("❌ Error 401 (Token Vencido). Forzando reinicio completo.", flush=True)
+                    ultimo_token = None
                     driver.quit()
                     driver = None
-                    ultimo_token_valido = None
                     continue # Reiniciar bucle ya
                 else:
-                    print(f"⚠️ Error API: {status} - {respuesta}", flush=True)
+                    print(f"⚠️ Error API: {status}", flush=True)
 
-            # 5. ESPERA
-            # Cerramos el driver para ahorrar RAM en Render mientras esperamos
-            # (Opcional: puedes dejarlo abierto, pero cerrarlo es más seguro para evitar crash)
-            # driver.quit() 
-            # driver = None 
+            # 5. LIMPIEZA Y ESPERA
+            # Cerramos el navegador para ahorrar RAM durante la espera larga
+            print("💤 Cerrando navegador para ahorrar RAM...", flush=True)
+            if driver:
+                driver.quit()
+                driver = None
             
             minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
-            print(f"⏳ Durmiendo {minutos:.2f} mins...", flush=True)
-            time.sleep(minutos * 60)
+            segundos = minutos * 60
+            proximo = datetime.datetime.now() + datetime.timedelta(seconds=segundos)
+            
+            print(f"⏳ Durmiendo {minutos:.2f} mins. Próximo: {proximo.strftime('%H:%M:%S')}", flush=True)
+            time.sleep(segundos)
 
         except Exception as e:
-            print(f"🔥 Error Crítico: {e}", flush=True)
+            print(f"🔥 Error General: {e}", flush=True)
             if driver:
                 try: driver.quit()
                 except: pass
             driver = None
             time.sleep(60)
 
-# --- ARRANQUE ---
+# ==========================================
+#  ARRANQUE
+# ==========================================
 if __name__ != '__main__':
+    # Esto se ejecuta en Gunicorn (Render)
     try:
         hilo = threading.Thread(target=run_bot_logic)
         hilo.daemon = True
         hilo.start()
-    except:
-        pass
+    except Exception as e:
+        print(f"Error al iniciar hilo: {e}")
 
 if __name__ == '__main__':
+    # Esto se ejecuta en local
     app.run(host='0.0.0.0', port=5000)
