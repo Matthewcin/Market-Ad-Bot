@@ -18,6 +18,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
 
 # ==========================================
 #  CONFIGURACIÓN GLOBAL
@@ -33,7 +34,6 @@ PROXY_PASS = "1sUoEgRq"
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 
-# Mensajes con Emojis (Voided los usará completos, Patched los limpiará)
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
@@ -48,7 +48,8 @@ TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
-        "method": "PHYSICAL", # Patched requiere tecleo real
+        "method": "PHYSICAL", 
+        "api_keyword": "chat", # Keyword para buscar en logs de red
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
             "input_box": "#patched-chat form input[type='text']",
@@ -66,7 +67,8 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
-        "method": "JS_INJECTION", # Voided acepta JS y Emojis
+        "method": "JS_INJECTION", 
+        "api_keyword": "shoutbox", # Keyword para buscar en logs de red
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -90,6 +92,7 @@ BOT_STATE = {
     "screenshot_base64": "",   
     "status": "Iniciando...",
     "current_target": "None",
+    "last_code": "N/A",
     "cookies_frescas": { "Patched": [], "Voided": [] },
     "cmd_queue": [],
     "waking_up": False
@@ -101,25 +104,27 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V20 - Render Stable</title>
+    <title>Bot V21 - Network Sniffer</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
-        .monitor { border: 2px solid #0f0; padding: 10px; margin-bottom: 10px; text-align: center; }
+        .monitor { border: 2px solid #0f0; padding: 10px; margin-bottom: 10px; text-align: center; position: relative;}
         img { max-width: 100%; border: 1px solid #fff; height: 400px; object-fit: contain; }
         .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
         .box { border: 1px solid #444; padding: 10px; background: #111; }
         button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
         button:hover { background: #007700; }
         .highlight { color: cyan; font-weight: bold; }
+        .code-overlay { position: absolute; top: 10px; right: 10px; background: #000; border: 1px solid #ff0; padding: 5px; font-size: 20px; color: #ff0; }
     </style>
 </head>
 <body>
-    <h2>🎯 TARGET ACTUAL: <span class="highlight">{{ target }}</span></h2>
+    <h2>🎯 TARGET: <span class="highlight">{{ target }}</span> | HTTP CODE: <span class="highlight">{{ code }}</span></h2>
     <h3>ESTADO: {{ status }}</h3>
     
     <div class="monitor">
         {% if screenshot %}
+            <div class="code-overlay">Last Code: {{ code }}</div>
             <img src="data:image/png;base64,{{ screenshot }}" />
         {% else %}
             <h3>NO HAY IMAGEN (Esperando motor...)</h3>
@@ -156,6 +161,7 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
+                                  code=BOT_STATE["last_code"],
                                   screenshot=BOT_STATE["screenshot_base64"])
 
 @app.route('/cmd', methods=['POST'])
@@ -178,7 +184,6 @@ def manual():
 # ==========================================
 
 def clean_text_for_bmp(text):
-    """Elimina Emojis para que Selenium no crashee en Linux al usar send_keys"""
     return ''.join(c for c in text if c <= '\uFFFF')
 
 def notificar_telegram(msg):
@@ -232,12 +237,10 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
     return os.path.abspath(plugin_file)
 
 def inyectar_cookies(driver, target_name):
-    # Preferimos las frescas si existen
     if BOT_STATE["cookies_frescas"][target_name]:
         cookies = BOT_STATE["cookies_frescas"][target_name]
     else:
         cookies = TARGETS[target_name]["cookies"]
-
     ahora = int(time.time())
     for c in cookies:
         try:
@@ -257,6 +260,36 @@ def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
+# --- FUNCIÓN ESPÍA DE RED ---
+def sniffer_network_status(driver, keyword):
+    """Lee los logs de Performance para encontrar el status code de la API"""
+    try:
+        logs = driver.get_log('performance')
+        found_status = "Unknown"
+        
+        # Leemos de atrás hacia adelante para ver el último
+        for entry in reversed(logs):
+            try:
+                json_msg = json.loads(entry['message'])
+                params = json_msg.get('message', {}).get('params', {})
+                
+                # Buscamos eventos de respuesta de red
+                if 'response' in params:
+                    url = params['response']['url']
+                    status = params['response']['status']
+                    
+                    # Filtramos por palabra clave (chat, shoutbox, message)
+                    if keyword in url:
+                        found_status = str(status)
+                        print(f"🕵️ SNIFFER: Capturado {status} en {url}", flush=True)
+                        break
+            except: continue
+            
+        return found_status
+    except Exception as e:
+        print(f"Error Sniffer: {e}")
+        return "Error"
+
 def init_driver():
     print("🚀 Levantando Chrome...", flush=True)
     options = Options()
@@ -268,15 +301,23 @@ def init_driver():
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    
+    # --- ACTIVAMOS LOGS DE PERFORMANCE ---
+    options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
+    
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
     config = TARGETS[target_name]
     sels = config["selectors"]
     method = config["method"]
+    api_kw = config["api_keyword"]
     wait = WebDriverWait(driver, 15)
 
     try:
+        # Limpiamos logs viejos
+        driver.get_log('performance')
+
         # 1. MARKETPLACE
         update_monitor(driver, "🖱️ Buscando botón...", target_name)
         wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
@@ -288,21 +329,14 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         inp.click()
         
         if method == "PHYSICAL":
-            # --- MODO PATCHED (TECLEO FÍSICO) ---
-            # IMPORTANTE: Eliminamos emojis para evitar CRASH BMP en Linux
             msg_clean = clean_text_for_bmp(mensaje)
-            
             inp.clear()
             for char in msg_clean:
                 inp.send_keys(char)
-                time.sleep(0.02) # Velocidad humana
-            
+                time.sleep(0.02)
             time.sleep(0.5)
-            inp.send_keys(Keys.RETURN) # Enter por seguridad
-            
+            inp.send_keys(Keys.RETURN)
         else:
-            # --- MODO VOIDED (INYECCIÓN JS) ---
-            # Aquí sí permitimos Emojis
             driver.execute_script("""
                 var el = arguments[0]; el.value = arguments[1];
                 var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
@@ -315,16 +349,18 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         # 3. ENVIAR
         update_monitor(driver, "🚀 Enviando...", target_name)
-        
-        # Intento de clic robusto
         try:
             btn = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"])))
             btn.click()
         except:
-            # Si falla el click normal, intentar click JS como fallback
             driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
             
-        return True, "Enviado"
+        # 4. CAPTURAR STATUS (Esperamos un poco a que viaje la petición)
+        time.sleep(3)
+        status_code = sniffer_network_status(driver, api_kw)
+        BOT_STATE["last_code"] = status_code
+        
+        return True, f"Enviado (Code: {status_code})"
 
     except Exception as e:
         return False, str(e)
@@ -335,10 +371,8 @@ def dormir_inteligente(driver, segundos):
     while (time.time() - start) < segundos:
         if BOT_STATE["waking_up"]:
             BOT_STATE["waking_up"] = False
-            return True # Despertar
-        
+            return True
         if procesar_comandos(driver): return True 
-            
         time.sleep(2)
     return False
 
@@ -356,23 +390,19 @@ def procesar_comandos(driver):
             tgt = cmd["target"]
             msg = cmd["msg"]
             update_monitor(driver, f"🚨 MANUAL: {tgt}", tgt)
-            
             config = TARGETS[tgt]
             driver.delete_all_cookies()
             driver.get(config["url"] + "404_pre")
             inyectar_cookies(driver, tgt)
             driver.get(config["url"])
-            
             time.sleep(3)
             if config["login_check"] in driver.page_source:
                 exito, log = ejecutar_accion_foro(driver, tgt, msg)
-                if exito: update_monitor(driver, "✅ MANUAL OK", tgt)
+                if exito: update_monitor(driver, f"✅ MANUAL OK ({log})", tgt)
                 else: update_monitor(driver, f"❌ MANUAL ERROR: {log}", tgt)
             else:
                 update_monitor(driver, "❌ MANUAL ERROR: No Login", tgt)
-            
             time.sleep(3)
-            
         return True
     return False
 
@@ -394,27 +424,24 @@ def run_bot_logic():
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Cargando...", target_name)
                 
-                # 1. Contexto Limpio
                 driver.delete_all_cookies()
                 driver.get(config["url"] + "404_context")
                 inyectar_cookies(driver, target_name)
-                
-                # 2. Navegar
                 driver.get(config["url"])
                 
                 for _ in range(3):
                     if procesar_comandos(driver): break
                     time.sleep(2)
                 
-                # 3. Acción
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     
                     if exito:
                         guardar_cookies(driver, target_name)
-                        update_monitor(driver, "✅ ENVIADO", target_name)
-                        notificar_telegram(f"✅ <b>{target_name}:</b> Enviado.")
+                        code = BOT_STATE["last_code"]
+                        update_monitor(driver, f"✅ ENVIADO ({code})", target_name)
+                        notificar_telegram(f"✅ <b>{target_name}:</b> Enviado. <b>HTTP: {code}</b>")
                     else:
                         update_monitor(driver, f"❌ ERROR: {log}", target_name)
                 else:
@@ -422,10 +449,8 @@ def run_bot_logic():
                 
                 time.sleep(5)
 
-            # DORMIR
             mins = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
             update_monitor(driver, f"💤 Durmiendo {mins:.1f} mins...", "System")
-            
             dormir_inteligente(driver, mins * 60)
 
         except Exception as e:
