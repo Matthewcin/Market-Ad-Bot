@@ -1,27 +1,43 @@
-import tls_client
 import time
 import random
 import datetime
 import threading
-import requests
 import os
 import sys
 from flask import Flask
 from itertools import cycle
 
-# --- TUS DATOS ---
+# --- SELENIUM ---
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
+
+# --- TUS COOKIES (Las que me pasaste) ---
+# Selenium necesita que limpiemos algunos campos que sobran (como hostOnly)
+RAW_COOKIES = [
+    {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True}
+]
+
+# Configuración Telegram
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
 
-# --- CONFIGURACIÓN ---
+# Tiempos
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
-MAX_ERRORES_CONSECUTIVOS = 5
 
-URL = "https://chat2.patched.to/message/marketplace"
+URL_HOME = "https://patched.to/" 
 
-# --- TU TOKEN ---
-CURRENT_TOKEN = "eyJ1aWQiOjM0NjMyLCJhdmF0YXIiOiIuXC91cGxvYWRzXC9hdmF0YXJzXC9hdmF0YXJfMzQ2MzIucG5nP2RhdGVsaW5lPTE3NjY0MjQwMzkiLCJiYW5uZXIiOiIiLCJ0aXRsZSI6Ilx1ZDgzZVx1ZGM4MiBodHRwczpcL1wvdmlydXNudG8uY29tIFx1ZDgzZVx1ZGM4MCIsInVzZXJuYW1lIjoiVmlydXNOVE8iLCJncm91cCI6eyJpZCI6MiwiaW1hZ2UiOiJodHRwczpcL1wvY2RuLnBhdGNoZWQuc2hcL3JhbmtzXC9tZW1iZXIucG5nIn0sImljb24iOiJcL2ltYWdlc1wvYXNzZXRzXC9pdGVtc1wvZmxhZ3NcL2FyZ2VudGluYS5wbmciLCJzb2NpYWwiOnsiZGlzY29yZCI6Indob2lzbWF0dGhldyIsInRlbGVncmFtIjoiQHdob2lzX3R5bGVyIn0sIm5hbWVzdHlsZSI6IjxzcGFuIHN0eWxlPVwiY29sb3I6IHJnYmEoMjU1LDI1NSwyNTUsMC45MCk7XCI-PHN0cm9uZz5WaXJ1c05UTzxcL3N0cm9uZz48XC9zcGFuPiIsInN0YXRpc3RpY3MiOnsicG9zdCI6MTE4NSwidGhyZWFkIjozMn0sImV4cGlyZWQiOjE3NzA1OTM2MTB9.kYXERw5kDmM.dXK739Ta1tBZSXwvJ-WZHV8lrpXHbmhLL8UF_1GzcJYZWvoktmh_Lq_xISZL4aX2-gF9_sN5sVqmO8R4krpXCg"
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
@@ -30,112 +46,121 @@ LISTA_MENSAJES = [
 
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
-# ==========================================
-#  SERVIDOR FLASK (Requerido para Render)
-# ==========================================
-app = Flask(__name__) # <--- ESTO ES LO QUE FALTABA
+# --- SERVIDOR WEB ---
+app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot Activo - UptimeRobot OK"
+    return "Bot Cookies Activo - UptimeRobot OK"
 
-# ==========================================
-#  LÓGICA DEL BOT
-# ==========================================
-
-def notificar_telegram(mensaje):
+def notificar_telegram(msg):
     try:
-        url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-        payload = { "chat_id": TELEGRAM_CHAT_ID, "text": mensaje, "parse_mode": "HTML" }
-        requests.post(url, json=payload, timeout=5)
+        import requests
+        requests.get(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage?chat_id={TELEGRAM_CHAT_ID}&text={msg}")
     except:
         pass
 
-def obtener_headers(token):
-    return {
-        "accept": "application/json, text/plain, */*",
-        "accept-language": "es-AR,es;q=0.9,en-US;q=0.8,en;q=0.7",
-        "authorization": token,
-        "content-type": "application/json",
-        "origin": "https://patched.to",
-        "referer": "https://patched.to/",
-        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "x-api-key": "28c58f7376e44cdfb0f012039a82d13f"
-    }
-
-def run_bot_logic():
-    global CURRENT_TOKEN
-    print("🤖 Hilo del Bot iniciado en Render...", flush=True)
-    time.sleep(10) # Espera a que Flask arranque
+# --- LÓGICA DEL BOT ---
+def iniciar_navegador():
+    chrome_options = Options()
+    chrome_options.add_argument("--headless") 
+    chrome_options.add_argument("--no-sandbox")
+    chrome_options.add_argument("--disable-dev-shm-usage")
+    chrome_options.add_argument("--disable-gpu")
+    chrome_options.add_argument("--window-size=1920,1080") # Importante para ver el chat
+    chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    chrome_options.add_argument("--disable-blink-features=AutomationControlled")
     
-    errores_consecutivos = 0
-    session = tls_client.Session(client_identifier="chrome_120", random_tls_extension_order=True)
-    
-    # Intento inicial
-    try:
-        first_msg = next(mensajes_rotativos)
-        # Nota: En Render probablemente necesitarás PROXY aquí abajo
-        # session.proxies = {"http": "...", "https": "..."}
-        
-        print(f"Intento inicial: {first_msg[:30]}...", flush=True)
-        session.post(URL, headers=obtener_headers(CURRENT_TOKEN), json={"data": first_msg})
-    except:
-        pass
+    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
+    return driver
 
+def run_browser_bot():
+    print("🤖 Iniciando Bot con Inyección de Cookies...", flush=True)
+    time.sleep(5)
+    
+    driver = None
+    
     while True:
-        minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
-        segundos_espera = minutos * 60
-        proximo = datetime.datetime.now() + datetime.timedelta(seconds=segundos_espera)
-        
-        print(f"⏳ Esperando {minutos:.2f} mins. Próximo: {proximo.strftime('%H:%M:%S')}", flush=True)
-        time.sleep(segundos_espera)
-
-        # Chequeo de seguridad
-        if errores_consecutivos >= MAX_ERRORES_CONSECUTIVOS:
-            print("⛔ APAGADO DE EMERGENCIA", flush=True)
-            notificar_telegram("⛔ Bot apagado en Render por exceso de errores.")
-            sys.exit()
-
-        mensaje_actual = next(mensajes_rotativos)
-        print(f"Procesando envío...", flush=True)
-
         try:
-            payload = {"data": mensaje_actual}
-            response = session.post(URL, headers=obtener_headers(CURRENT_TOKEN), json=payload)
+            if driver is None:
+                driver = iniciar_navegador()
             
-            if response.status_code in [200, 201]:
-                print(f"   ✅ Enviado OK", flush=True)
-                errores_consecutivos = 0
-                notificar_telegram(f"✅ Msg Enviado. Status: {response.status_code}")
-
-            elif response.status_code == 401:
-                print("   ❌ TOKEN CADUCADO (401)", flush=True)
-                notificar_telegram("⚠️ <b>Token Vencido en Render</b>. Actualiza la variable o el código.")
-                # En Render no podemos usar input(), así que esperamos mucho tiempo
-                errores_consecutivos += 1
-                time.sleep(300) 
-
+            # 1. INYECCIÓN DE COOKIES
+            # Truco: Para poner cookies de un dominio, primero hay que ir a ese dominio (o dará error)
+            # Vamos a la página de error 404 que carga rápido y es del mismo dominio
+            print("🍪 Entrando al dominio para inyectar cookies...", flush=True)
+            driver.get("https://patched.to/404_page_does_not_exist") 
+            
+            for cookie in RAW_COOKIES:
+                driver.add_cookie(cookie)
+            
+            print("   -> Cookies inyectadas. Recargando página principal...", flush=True)
+            
+            # 2. ENTRAR AL SITIO YA LOGUEADO
+            driver.get(URL_HOME)
+            time.sleep(10) # Esperar a que cargue y genere el JWT solo
+            
+            # Comprobar si estamos logueados (buscando el nombre de usuario o botón logout)
+            if "VirusNTO" in driver.page_source or "Sign Out" in driver.page_source:
+                 print("✅ LOGIN EXITOSO vía Cookies", flush=True)
             else:
-                errores_consecutivos += 1
-                print(f"   ⚠️ Error {response.status_code}", flush=True)
+                 print("⚠️ Ojo: Parece que no estamos logueados. Las cookies pueden haber fallado por IP.", flush=True)
+
+            # 3. BUCLE DE MENSAJES
+            while True:
+                # Refrescamos la página para asegurar chat fresco
+                driver.get(URL_HOME)
+                time.sleep(15) 
                 
+                mensaje_actual = next(mensajes_rotativos)
+                
+                # BUSCAR CAJA DE CHAT (Selectores ajustados para chat2/shoutbox)
+                try:
+                    # Intenta encontrar el input clásico de MyBB Shoutbox o Chat2
+                    # Buscamos por ID comunes o por el placeholder
+                    caja_chat = WebDriverWait(driver, 20).until(
+                        EC.presence_of_element_located((By.CSS_SELECTOR, "textarea[id*='shout'], input[class*='chat'], #shoutbox_input"))
+                    )
+                    
+                    # A veces hay que hacer click para activar
+                    driver.execute_script("arguments[0].click();", caja_chat)
+                    time.sleep(1)
+                    
+                    caja_chat.clear()
+                    caja_chat.send_keys(mensaje_actual)
+                    time.sleep(2)
+                    caja_chat.send_keys(Keys.RETURN)
+                    
+                    print(f"✅ Mensaje enviado: {mensaje_actual[:30]}...", flush=True)
+                    notificar_telegram(f"✅ Shout enviado: {mensaje_actual[:20]}...")
+                    
+                except Exception as e:
+                    print(f"❌ No encontré la caja del chat (o Cloudflare bloqueó): {e}", flush=True)
+                    # driver.save_screenshot("error_chat.png")
+
+                # Espera
+                minutos = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
+                print(f"⏳ Esperando {minutos:.2f} mins...", flush=True)
+                time.sleep(minutos * 60)
+
         except Exception as e:
-            errores_consecutivos += 1
-            print(f"   ⚠️ Excepción: {e}", flush=True)
+            print(f"🔥 Error del navegador: {e}", flush=True)
+            if driver:
+                try:
+                    driver.quit()
+                except:
+                    pass
+            driver = None
+            time.sleep(60)
 
-# ==========================================
-#  ARRANQUE (IMPORTANTE PARA RENDER)
-# ==========================================
-
-# Iniciamos el bot en segundo plano al importar
-try:
-    if not any(t.name == "BotThread" for t in threading.enumerate()):
-        hilo_bot = threading.Thread(target=run_bot_logic, name="BotThread")
-        hilo_bot.daemon = True
-        hilo_bot.start()
-except Exception as e:
-    print(f"Error hilo: {e}")
+# --- ARRANQUE ---
+if __name__ != '__main__':
+    try:
+        hilo = threading.Thread(target=run_browser_bot)
+        hilo.daemon = True
+        hilo.start()
+    except:
+        pass
 
 if __name__ == '__main__':
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='0.0.0.0', port=5000)
