@@ -47,7 +47,7 @@ TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
-        "method": "PHYSICAL_SAFE", # <--- NUEVO MÉTODO (Tecleo sin Emojis)
+        "method": "PHYSICAL_SAFE",
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
             "input_box": "#patched-chat form input[type='text']",
@@ -65,7 +65,7 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
-        "method": "JS_INJECTION", # Voided soporta todo
+        "method": "JS_INJECTION",
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -79,10 +79,38 @@ TARGETS = {
             {"name": "mybb[lastvisit]", "value": "1770577785", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "155_4nU0HMQWpYNek2yeaHEYB4YyVTUzqjZg9v5dKZ2CmBE7mvxK72", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
+    },
+    "Cracked": {
+        "url": "https://cracked.sh/",
+        "login_check": "shoutbox", 
+        "method": "PHYSICAL_SAFE", 
+        "selectors": {
+            # TUS SELECTORES ACTUALIZADOS
+            "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
+            "input_box": "#message_input",
+            "btn_send": None # <--- IMPORTANTE: No hay botón
+        },
+        "cookies": [
+            {"name": "mybb[lastactive]", "value": "1745775239", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
+            {"name": "sid", "value": "8bceade43ca6667440587aebab3ac607", "domain": ".cracked.sh", "path": "/", "secure": True},
+            {"name": "__ddg2_", "value": "PDSKdZjtUVZzTD1j", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1797206102},
+            {"name": "loginattempts", "value": "1", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
+            {"name": "__ddg1_", "value": "AtklYML1bca3KjWfSYf2", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1777138968},
+            {"name": "__ddg10_", "value": "1770756065", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
+            {"name": "__ddg8_", "value": "gsWFlwdcDuJyukuN", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
+            {"name": "__ddg9_", "value": "131.221.0.8", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
+            {"name": "__ddgid_", "value": "g8pJPShpedruTKy5", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1792171181},
+            {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1801807325},
+            {"name": "mybb[lastvisit]", "value": "1745722043", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777310565},
+            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.sh", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1777311240}
+        ]
     }
 }
 
-BOT_STATE = { "status": "Iniciando...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [] }, "cmd_queue": [], "waking_up": False }
+# ==========================================
+#  MEMORIA DEL BOT
+# ==========================================
+BOT_STATE = { "status": "Iniciando...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, "cmd_queue": [], "waking_up": False }
 
 app = Flask(__name__)
 
@@ -90,7 +118,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V24 - Safe Typing</title>
+    <title>Bot V26 - Enter Key Specialist</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -125,6 +153,7 @@ HTML_PANEL = """
                 <select name="target" style="width:100%; padding:5px; margin-bottom:5px;">
                     <option value="Patched">Patched.to</option>
                     <option value="Voided">Voided.to</option>
+                    <option value="Cracked">Cracked.sh</option>
                 </select>
                 <input type="text" name="msg" placeholder="Mensaje..." style="width:95%; padding:5px;" required>
                 <button type="submit" style="margin-top:5px;">🚀 ENVIAR AHORA</button>
@@ -165,10 +194,6 @@ def manual():
 # ==========================================
 
 def remove_emojis_linux(text):
-    """
-    Elimina caracteres fuera del plano básico (BMP) para evitar
-    que ChromeDriver en Linux crashee.
-    """
     return "".join(c for c in text if ord(c) < 65536)
 
 def notificar_telegram(msg):
@@ -232,7 +257,7 @@ def inyectar_cookies(driver, target_name):
             cookie = {
                 'name': c['name'],
                 'value': str(ahora - 300) if 'lastvisit' in c['name'] else str(ahora) if 'lastactive' in c['name'] else c['value'],
-                'domain': c.get('domain', f".{target_name.lower()}.to"),
+                'domain': c.get('domain', f".{target_name.lower().replace('sh', 'to') if target_name != 'Cracked' else 'cracked.sh'}"),
                 'path': '/',
                 'secure': c.get('secure', True)
             }
@@ -266,9 +291,12 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
 
     try:
         # 1. MARKETPLACE
-        update_monitor(driver, "🖱️ Buscando botón...", target_name)
-        wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
-        time.sleep(2)
+        try:
+            update_monitor(driver, "🖱️ Buscando botón...", target_name)
+            wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
+            time.sleep(2)
+        except:
+            update_monitor(driver, "⚠️ No botón MKP (Saltando)", target_name)
         
         # 2. ESCRIBIR
         update_monitor(driver, f"📝 Escribiendo...", target_name)
@@ -276,20 +304,16 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         inp.click()
         
         if method == "PHYSICAL_SAFE":
-            # --- MODO PATCHED: TECLEO FÍSICO LIMPIO ---
-            # 1. Limpiamos Emojis para que Linux NO CRASHEE
             msg_clean = remove_emojis_linux(mensaje)
-            
             inp.clear()
             for char in msg_clean:
                 inp.send_keys(char)
-                time.sleep(0.01) # Tecleo rápido
-            
+                time.sleep(0.01)
             time.sleep(0.5)
+            # PRESIONAR ENTER SIEMPRE EN FÍSICO
             inp.send_keys(Keys.RETURN)
             
         else:
-            # --- MODO VOIDED: INYECCIÓN JS (Emojis permitidos) ---
             driver.execute_script("""
                 var el = arguments[0]; el.value = arguments[1];
                 var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
@@ -300,12 +324,15 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         time.sleep(1)
         
-        # 3. ENVIAR
-        update_monitor(driver, "🚀 Enviando...", target_name)
-        try:
-            wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
-        except:
-            driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
+        # 3. ENVIAR (Si existe botón)
+        if sels["btn_send"]:
+            update_monitor(driver, "🚀 Click Enviar...", target_name)
+            try:
+                wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
+            except:
+                driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
+        else:
+             update_monitor(driver, "🚀 Enviando (Enter Key)...", target_name)
             
         return True, "Enviado"
 
@@ -344,17 +371,13 @@ def procesar_comandos(driver):
             driver.get(config["url"])
             time.sleep(5)
             
-            if config["login_check"] in driver.page_source:
-                exito, log = ejecutar_accion_foro(driver, tgt, msg)
-                if exito: 
-                    update_monitor(driver, f"✅ OK ({log})", tgt)
-                    notificar_telegram(f"⚡ <b>MANUAL {tgt}</b>: OK")
-                else: 
-                    update_monitor(driver, f"❌ ERROR: {log}", tgt)
-                    notificar_telegram(f"❌ <b>MANUAL {tgt}</b>: FALLO\n<code>{log}</code>")
-            else:
-                update_monitor(driver, "❌ MANUAL: No Login", tgt)
-                notificar_telegram(f"❌ <b>MANUAL {tgt}</b>: No Logueado")
+            exito, log = ejecutar_accion_foro(driver, tgt, msg)
+            if exito: 
+                update_monitor(driver, f"✅ OK ({log})", tgt)
+                notificar_telegram(f"⚡ <b>MANUAL {tgt}</b>: OK")
+            else: 
+                update_monitor(driver, f"❌ ERROR: {log}", tgt)
+                notificar_telegram(f"❌ <b>MANUAL {tgt}</b>: FALLO\n<code>{log}</code>")
             time.sleep(3)
         return True
     return False
@@ -370,7 +393,7 @@ def run_bot_logic():
 
             mensaje = next(mensajes_rotativos)
             
-            for target_name in ["Patched", "Voided"]:
+            for target_name in ["Patched", "Voided", "Cracked"]:
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Cargando...", target_name)
                 
@@ -406,7 +429,6 @@ def run_bot_logic():
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}", "System")
-            notificar_telegram(f"🔥 <b>FATAL CRASH</b>: Reiniciando...\n<code>{e}</code>")
             if driver: driver.quit()
             driver = None
             time.sleep(30)
