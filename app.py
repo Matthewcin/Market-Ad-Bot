@@ -5,7 +5,6 @@ import threading
 import os
 import sys
 import json
-import urllib.parse
 import zipfile
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -48,12 +47,11 @@ TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
-        "method": "HYBRID_API", # <--- NUEVO MÉTODO
-        "api_url": "https://chat2.patched.to/message/marketplace",
-        "api_key": "28c58f7376e44cdfb0f012039a82d13f", # Key pública del frontend
+        "method": "PHYSICAL_SAFE", # <--- NUEVO MÉTODO (Tecleo sin Emojis)
         "selectors": {
-            # Solo usados para referencia visual si fuera necesario
-            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button"
+            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
+            "input_box": "#patched-chat form input[type='text']",
+            "btn_send": "#patched-chat form > div > div > button"
         },
         "cookies": [
             {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
@@ -67,7 +65,7 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
-        "method": "JS_INJECTION", # Voided sigue igual
+        "method": "JS_INJECTION", # Voided soporta todo
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -84,7 +82,7 @@ TARGETS = {
     }
 }
 
-BOT_STATE = { "status": "Iniciando...", "current_target": "None", "last_code": "N/A", "cookies_frescas": { "Patched": [], "Voided": [] }, "cmd_queue": [], "waking_up": False, "token_patched": None }
+BOT_STATE = { "status": "Iniciando...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [] }, "cmd_queue": [], "waking_up": False }
 
 app = Flask(__name__)
 
@@ -92,7 +90,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V23 - Hybrid API</title>
+    <title>Bot V24 - Safe Typing</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -103,16 +101,11 @@ HTML_PANEL = """
         button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
         button:hover { background: #007700; }
         .highlight { color: cyan; font-weight: bold; }
-        .token-box { word-break: break-all; font-size: 10px; color: #aaa; }
     </style>
 </head>
 <body>
     <h2>🎯 TARGET: <span class="highlight">{{ target }}</span></h2>
     <h3>ESTADO: {{ status }}</h3>
-    {% if token %}
-        <div class="box token-box">🔑 Token Capturado: {{ token[:20] }}...</div>
-    {% endif %}
-    
     <div class="monitor">
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
@@ -120,7 +113,6 @@ HTML_PANEL = """
             <h3>NO HAY IMAGEN</h3>
         {% endif %}
     </div>
-
     <div class="controls">
         <div class="box">
             <h3>⚡ Acciones</h3>
@@ -151,8 +143,7 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
-                                  screenshot=BOT_STATE["screenshot_base64"],
-                                  token=BOT_STATE["token_patched"])
+                                  screenshot=BOT_STATE["screenshot_base64"])
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -172,6 +163,13 @@ def manual():
 # ==========================================
 #  UTILIDADES
 # ==========================================
+
+def remove_emojis_linux(text):
+    """
+    Elimina caracteres fuera del plano básico (BMP) para evitar
+    que ChromeDriver en Linux crashee.
+    """
+    return "".join(c for c in text if ord(c) < 65536)
 
 def notificar_telegram(msg):
     try:
@@ -247,27 +245,6 @@ def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
-# --- CAPTURADOR DE TOKEN (CRUCIAL PARA PATCHED) ---
-def buscar_token_en_logs(driver):
-    """Busca el token de autorización en las peticiones de red"""
-    try:
-        logs = driver.get_log('performance')
-        for entry in reversed(logs):
-            try:
-                msg = json.loads(entry['message'])['message']
-                # Buscamos la conexión al chat que contiene el token en la URL
-                if 'request' in msg['params']:
-                    url = msg['params']['request']['url']
-                    if 'chat.patched.to/subscribe' in url and 'token=' in url:
-                        parsed = urllib.parse.urlparse(url)
-                        token = urllib.parse.parse_qs(parsed.query)['token'][0]
-                        BOT_STATE["token_patched"] = token
-                        print(f"🔑 TOKEN CAPTURADO: {token[:15]}...", flush=True)
-                        return token
-            except: pass
-    except: pass
-    return BOT_STATE["token_patched"] # Retorna el último conocido si falla
-
 def init_driver():
     print("🚀 Levantando Chrome...", flush=True)
     options = Options()
@@ -279,7 +256,6 @@ def init_driver():
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-    options.set_capability('goog:loggingPrefs', {'performance': 'ALL'})
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
@@ -289,58 +265,31 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
     wait = WebDriverWait(driver, 15)
 
     try:
-        # --- CASO ESPECIAL: PATCHED (HYBRID API) ---
-        if method == "HYBRID_API":
-            update_monitor(driver, "🔑 Buscando Token de Sesión...", target_name)
+        # 1. MARKETPLACE
+        update_monitor(driver, "🖱️ Buscando botón...", target_name)
+        wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
+        time.sleep(2)
+        
+        # 2. ESCRIBIR
+        update_monitor(driver, f"📝 Escribiendo...", target_name)
+        inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
+        inp.click()
+        
+        if method == "PHYSICAL_SAFE":
+            # --- MODO PATCHED: TECLEO FÍSICO LIMPIO ---
+            # 1. Limpiamos Emojis para que Linux NO CRASHEE
+            msg_clean = remove_emojis_linux(mensaje)
             
-            # 1. Esperar y Capturar Token
-            token = None
-            for _ in range(5):
-                token = buscar_token_en_logs(driver)
-                if token: break
-                time.sleep(1)
+            inp.clear()
+            for char in msg_clean:
+                inp.send_keys(char)
+                time.sleep(0.01) # Tecleo rápido
             
-            if not token:
-                return False, "No se pudo capturar el Token del chat"
+            time.sleep(0.5)
+            inp.send_keys(Keys.RETURN)
             
-            # 2. Ejecutar Fetch Injection (JS)
-            update_monitor(driver, "🚀 Inyectando Petición API...", target_name)
-            
-            script_js = f"""
-            var callback = arguments[0];
-            fetch('{config['api_url']}', {{
-                method: 'POST',
-                headers: {{
-                    'authorization': '{token}',
-                    'content-type': 'application/json',
-                    'x-api-key': '{config['api_key']}'
-                }},
-                body: JSON.stringify({{ data: `{mensaje}` }})
-            }})
-            .then(response => response.status)
-            .then(code => callback(code))
-            .catch(err => callback("Error: " + err));
-            """
-            
-            # Selenium Async Execution para recibir la respuesta del fetch
-            status_code = driver.execute_async_script(script_js)
-            
-            if str(status_code) in ['200', '201']:
-                return True, f"API OK ({status_code})"
-            else:
-                return False, f"API Error: {status_code}"
-
-        # --- CASO STANDARD: VOIDED (UI) ---
         else:
-            update_monitor(driver, "🖱️ Buscando botón...", target_name)
-            wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
-            time.sleep(2)
-            
-            update_monitor(driver, f"📝 Escribiendo...", target_name)
-            inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
-            inp.click()
-            
-            # JS Injection para Voided (Funciona bien y permite emojis)
+            # --- MODO VOIDED: INYECCIÓN JS (Emojis permitidos) ---
             driver.execute_script("""
                 var el = arguments[0]; el.value = arguments[1];
                 var descriptor = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
@@ -348,15 +297,17 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 el.dispatchEvent(new Event('input', {bubbles:true}));
                 el.dispatchEvent(new Event('change', {bubbles:true}));
             """, inp, mensaje)
+        
+        time.sleep(1)
+        
+        # 3. ENVIAR
+        update_monitor(driver, "🚀 Enviando...", target_name)
+        try:
+            wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
+        except:
+            driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
             
-            time.sleep(1)
-            update_monitor(driver, "🚀 Enviando...", target_name)
-            try:
-                wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
-            except:
-                driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
-            
-            return True, "Enviado UI"
+        return True, "Enviado"
 
     except Exception as e:
         return False, str(e)
@@ -392,8 +343,6 @@ def procesar_comandos(driver):
             inyectar_cookies(driver, tgt)
             driver.get(config["url"])
             time.sleep(5)
-            # Buscamos Token si es Patched
-            if tgt == "Patched": buscar_token_en_logs(driver)
             
             if config["login_check"] in driver.page_source:
                 exito, log = ejecutar_accion_foro(driver, tgt, msg)
@@ -402,8 +351,10 @@ def procesar_comandos(driver):
                     notificar_telegram(f"⚡ <b>MANUAL {tgt}</b>: OK")
                 else: 
                     update_monitor(driver, f"❌ ERROR: {log}", tgt)
+                    notificar_telegram(f"❌ <b>MANUAL {tgt}</b>: FALLO\n<code>{log}</code>")
             else:
                 update_monitor(driver, "❌ MANUAL: No Login", tgt)
+                notificar_telegram(f"❌ <b>MANUAL {tgt}</b>: No Logueado")
             time.sleep(3)
         return True
     return False
@@ -428,21 +379,18 @@ def run_bot_logic():
                 inyectar_cookies(driver, target_name)
                 driver.get(config["url"])
                 
-                for _ in range(4): # Esperar un poco más para que cargue el chat/token
+                for _ in range(3):
                     if procesar_comandos(driver): break
                     time.sleep(2)
                 
-                # Check Login
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
-                    
-                    # Ejecutar Acción (Hybrid API o UI)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     
                     if exito:
                         guardar_cookies(driver, target_name)
-                        update_monitor(driver, f"✅ ÉXITO ({log})", target_name)
-                        notificar_telegram(f"✅ <b>{target_name}</b>: Enviado.\n<code>{log}</code>")
+                        update_monitor(driver, f"✅ ENVIADO", target_name)
+                        notificar_telegram(f"✅ <b>{target_name}</b>: Enviado.")
                     else:
                         update_monitor(driver, f"❌ ERROR: {log}", target_name)
                         notificar_telegram(f"❌ <b>{target_name}</b>: Fallo.\n<code>{log}</code>")
@@ -458,6 +406,7 @@ def run_bot_logic():
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}", "System")
+            notificar_telegram(f"🔥 <b>FATAL CRASH</b>: Reiniciando...\n<code>{e}</code>")
             if driver: driver.quit()
             driver = None
             time.sleep(30)
