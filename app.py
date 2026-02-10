@@ -85,10 +85,9 @@ TARGETS = {
         "login_check": "shoutbox", 
         "method": "PHYSICAL_SAFE", 
         "selectors": {
-            # TUS SELECTORES ACTUALIZADOS
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input",
-            "btn_send": None # <--- IMPORTANTE: No hay botón
+            "btn_send": None 
         },
         "cookies": [
             {"name": "mybb[lastactive]", "value": "1745775239", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
@@ -118,7 +117,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V26 - Enter Key Specialist</title>
+    <title>Bot V27 - Raw Cookies</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -247,22 +246,31 @@ def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_pa
     return os.path.abspath(plugin_file)
 
 def inyectar_cookies(driver, target_name):
+    # 1. Recuperar cookies (Frescas o Semilla)
     if BOT_STATE["cookies_frescas"][target_name]:
         cookies = BOT_STATE["cookies_frescas"][target_name]
     else:
         cookies = TARGETS[target_name]["cookies"]
-    ahora = int(time.time())
+    
+    # 2. Inyectar SIN MODIFICAR VALORES (Para no romper hash de sesión)
     for c in cookies:
         try:
+            # Determinamos el dominio limpio
+            domain = c.get('domain', '')
+            if not domain:
+                domain = f".{target_name.lower()}.to"
+                if target_name == "Cracked": domain = ".cracked.sh"
+
             cookie = {
                 'name': c['name'],
-                'value': str(ahora - 300) if 'lastvisit' in c['name'] else str(ahora) if 'lastactive' in c['name'] else c['value'],
-                'domain': c.get('domain', f".{target_name.lower().replace('sh', 'to') if target_name != 'Cracked' else 'cracked.sh'}"),
+                'value': c['value'], # <--- AQUÍ ESTÁ EL CAMBIO: Valor original siempre
+                'domain': domain,
                 'path': '/',
                 'secure': c.get('secure', True)
             }
             if 'expiry' in c: cookie['expiry'] = int(c['expiry'])
             elif 'expirationDate' in c: cookie['expiry'] = int(c['expirationDate'])
+            
             driver.add_cookie(cookie)
         except: pass
 
@@ -310,7 +318,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 inp.send_keys(char)
                 time.sleep(0.01)
             time.sleep(0.5)
-            # PRESIONAR ENTER SIEMPRE EN FÍSICO
             inp.send_keys(Keys.RETURN)
             
         else:
@@ -324,7 +331,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         time.sleep(1)
         
-        # 3. ENVIAR (Si existe botón)
+        # 3. ENVIAR
         if sels["btn_send"]:
             update_monitor(driver, "🚀 Click Enviar...", target_name)
             try:
@@ -398,6 +405,11 @@ def run_bot_logic():
                 update_monitor(driver, "🌍 Cargando...", target_name)
                 
                 driver.delete_all_cookies()
+                # Truco para Cracked: Cargar la raíz antes de inyectar para pasar CF
+                if target_name == "Cracked":
+                    driver.get(config["url"])
+                    time.sleep(5)
+                
                 driver.get(config["url"] + "404_context")
                 inyectar_cookies(driver, target_name)
                 driver.get(config["url"])
