@@ -88,7 +88,6 @@ TARGETS = {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input",
             "btn_send": None,
-            # SELECTORES 2FA ESPECÍFICOS
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
@@ -109,16 +108,12 @@ TARGETS = {
     }
 }
 
-# ==========================================
-#  MEMORIA DEL BOT
-# ==========================================
 BOT_STATE = { 
     "status": "Iniciando...", 
     "current_target": "None", 
     "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
     "cmd_queue": [], 
-    "waking_up": False,
-    "necesita_2fa": False # Bandera para alerta en panel
+    "waking_up": False
 }
 
 app = Flask(__name__)
@@ -127,7 +122,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V28 - 2FA Solver</title>
+    <title>Bot V29 - 2FA Fixed</title>
     <meta http-equiv="refresh" content="5">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -138,8 +133,7 @@ HTML_PANEL = """
         button { width: 100%; padding: 10px; background: #004400; color: #fff; border: 1px solid #0f0; cursor: pointer; font-weight: bold; }
         button:hover { background: #007700; }
         .highlight { color: cyan; font-weight: bold; }
-        .alert-2fa { border: 2px solid red; background: #200; animation: blink 1s infinite; }
-        @keyframes blink { 50% { border-color: yellow; } }
+        .alert-2fa { border: 1px solid #d00; background: #200; }
     </style>
 </head>
 <body>
@@ -154,18 +148,16 @@ HTML_PANEL = """
         {% endif %}
     </div>
 
-    {% if necesita_2fa %}
-    <div class="box alert-2fa" style="grid-column: span 2;">
-        <h3>🔐 CRACKED PIDE 2FA</h3>
-        <p>Escribe el código de tu App/Correo abajo:</p>
-        <form action="/solve_2fa" method="post">
-            <input type="text" name="code" placeholder="Código 2FA (ej: 123456)" style="width:70%; padding:10px; font-size:16px;" required>
-            <button type="submit" style="width:25%;">🔓 DESBLOQUEAR</button>
-        </form>
-    </div>
-    {% endif %}
-
     <div class="controls">
+        <div class="box alert-2fa">
+            <h3>🔐 SOLUCIÓN 2FA (Cracked)</h3>
+            <p>Si el bot pide código, ponlo aquí:</p>
+            <form action="/solve_2fa" method="post">
+                <input type="text" name="code" placeholder="Código (ej: 123456)" style="width:90%; padding:8px; margin-bottom:5px;" required>
+                <button type="submit">🔓 ENVIAR CÓDIGO</button>
+            </form>
+        </div>
+
         <div class="box">
             <h3>📝 Envío Manual</h3>
             <form action="/manual" method="post">
@@ -178,10 +170,13 @@ HTML_PANEL = """
                 <button type="submit" style="margin-top:5px;">🚀 ENVIAR</button>
             </form>
         </div>
-        <div class="box">
-            <h3>⚡ Acciones</h3>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
+        
+        <div class="box" style="grid-column: span 2;">
+            <h3>⚡ Acciones Rápidas</h3>
+            <div style="display:flex; gap:10px;">
+                <form action="/cmd" method="post" style="flex:1;"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ Click Cloudflare</button></form>
+                <form action="/cmd" method="post" style="flex:1;"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
+            </div>
         </div>
     </div>
 </body>
@@ -196,8 +191,7 @@ def panel():
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
-                                  screenshot=BOT_STATE["screenshot_base64"],
-                                  necesita_2fa=BOT_STATE["necesita_2fa"])
+                                  screenshot=BOT_STATE["screenshot_base64"])
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -219,7 +213,6 @@ def solve_2fa():
     code = request.form.get('code')
     BOT_STATE["cmd_queue"].append({"action": "solve_2fa", "code": code})
     BOT_STATE["waking_up"] = True
-    BOT_STATE["necesita_2fa"] = False # Ocultar alerta mientras procesa
     return redirect(url_for('panel'))
 
 # ==========================================
@@ -284,10 +277,10 @@ def inyectar_cookies(driver, target_name):
         cookies = BOT_STATE["cookies_frescas"][target_name]
     else:
         cookies = TARGETS[target_name]["cookies"]
-    ahora = int(time.time())
+    
+    # RAW INJECTION (Sin modificar fechas)
     for c in cookies:
         try:
-            # Determinamos el dominio
             domain = c.get('domain', '')
             if not domain:
                 domain = f".{target_name.lower()}.to"
@@ -307,9 +300,7 @@ def inyectar_cookies(driver, target_name):
 
 def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
-    if c: 
-        BOT_STATE["cookies_frescas"][target_name] = c
-        print(f"🍪 {target_name}: Cookies actualizadas y guardadas.")
+    if c: BOT_STATE["cookies_frescas"][target_name] = c
 
 def init_driver():
     print("🚀 Levantando Chrome...", flush=True)
@@ -331,7 +322,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
     wait = WebDriverWait(driver, 15)
 
     try:
-        # 1. MARKETPLACE
         try:
             update_monitor(driver, "🖱️ Buscando botón...", target_name)
             wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
@@ -339,7 +329,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         except:
             update_monitor(driver, "⚠️ No botón MKP (Saltando)", target_name)
         
-        # 2. ESCRIBIR
         update_monitor(driver, f"📝 Escribiendo...", target_name)
         inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         inp.click()
@@ -363,7 +352,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         time.sleep(1)
         
-        # 3. ENVIAR
         if sels["btn_send"]:
             update_monitor(driver, "🚀 Click Enviar...", target_name)
             try:
@@ -399,7 +387,6 @@ def procesar_comandos(driver):
             try: driver.execute_script("document.querySelector('div').shadowRoot.querySelector('input').click();")
             except: ActionChains(driver).move_by_offset(100, 200).click().perform()
         
-        # --- NUEVA ACCIÓN: SOLVE 2FA ---
         elif act == "solve_2fa":
             code = cmd["code"]
             tgt = "Cracked"
@@ -408,31 +395,26 @@ def procesar_comandos(driver):
             
             update_monitor(driver, f"🔓 INTENTANDO 2FA ({code})...", tgt)
             try:
-                # 1. Escribir código
                 inp = driver.find_element(By.CSS_SELECTOR, sels["2fa_input"])
                 inp.clear()
                 inp.send_keys(code)
                 time.sleep(1)
                 
-                # 2. Clic en Verificar
                 btn = driver.find_element(By.CSS_SELECTOR, sels["2fa_btn"])
                 btn.click()
                 
                 update_monitor(driver, "⌛ Verificando...", tgt)
-                time.sleep(5) # Esperar recarga
+                time.sleep(5)
                 
-                # 3. Guardar cookies nuevas (¡CRUCIAL!)
                 guardar_cookies(driver, tgt)
                 
-                # 4. Verificar éxito
                 if config["login_check"] in driver.page_source:
                     update_monitor(driver, "✅ 2FA EXITOSO", tgt)
                     notificar_telegram("✅ <b>CRACKED:</b> 2FA Superado. Sesión guardada.")
                 else:
-                    update_monitor(driver, "❌ 2FA FALLÓ (Código o Error)", tgt)
+                    update_monitor(driver, "❌ 2FA FALLÓ (Código Incorrecto)", tgt)
             except Exception as e:
                 update_monitor(driver, f"❌ Error 2FA: {e}", tgt)
-            
             time.sleep(3)
 
         elif act == "manual":
@@ -476,7 +458,7 @@ def run_bot_logic():
                 
                 driver.delete_all_cookies()
                 if target_name == "Cracked":
-                    driver.get(config["url"]) # Pre-carga
+                    driver.get(config["url"])
                     time.sleep(5)
                 
                 driver.get(config["url"] + "404_context")
@@ -487,10 +469,9 @@ def run_bot_logic():
                     if procesar_comandos(driver): break
                     time.sleep(2)
                 
-                # --- CHECK LOGIN Y 2FA ---
                 page_source = driver.page_source
                 
-                # 1. ¿Logueado Correctamente?
+                # 1. Login OK
                 if config["login_check"] in page_source:
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
@@ -502,20 +483,15 @@ def run_bot_logic():
                         update_monitor(driver, f"❌ ERROR: {log}", target_name)
                         notificar_telegram(f"❌ <b>{target_name}</b>: Fallo.\n<code>{log}</code>")
                 
-                # 2. ¿Pide 2FA? (Caso Cracked)
+                # 2. 2FA DETECTADO
                 elif target_name == "Cracked" and "Two-Factor Authentication" in page_source:
-                    update_monitor(driver, "🔐 ESPERANDO CÓDIGO 2FA", target_name)
+                    update_monitor(driver, "🔐 ESPERANDO CÓDIGO 2FA (Revisa Panel)", target_name)
                     notificar_telegram(f"🔐 <b>CRACKED:</b> Pide 2FA. Ve al panel para resolverlo.")
-                    BOT_STATE["necesita_2fa"] = True
                     
-                    # Entramos en un bucle de espera hasta que el usuario resuelva
                     start_wait = time.time()
-                    while time.time() - start_wait < 300: # Esperar 5 min max
-                        if procesar_comandos(driver): # Aquí procesará el 'solve_2fa'
-                            break
+                    while time.time() - start_wait < 300:
+                        if procesar_comandos(driver): break # Aquí el usuario meterá el código
                         time.sleep(2)
-                    
-                    BOT_STATE["necesita_2fa"] = False # Limpiar alerta si pasa el tiempo
                 
                 else:
                     update_monitor(driver, "⚠️ NO LOGUEADO", target_name)
