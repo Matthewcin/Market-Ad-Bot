@@ -33,12 +33,55 @@ PROXY_PASS = "1sUoEgRq"
 MIN_MINUTOS = 31
 MAX_MINUTOS = 36
 
+# CICLO DE BUMP (Segundos) - 86400 = 24 Horas
+BUMP_INTERVAL = 86400 
+
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
+
+# ==========================================
+#  LISTAS DE BUMP
+# ==========================================
+BUMP_LISTS = {
+    "Patched": [
+        "https://patched.to/showthread.php?tid=248122&action=bump",
+        "https://patched.to/showthread.php?tid=127146&action=bump",
+        "https://patched.to/showthread.php?tid=128149&action=bump",
+        "https://patched.to/showthread.php?tid=127145&action=bump",
+        "https://patched.to/showthread.php?tid=213836&action=bump",
+        "https://patched.to/showthread.php?tid=256139&action=bump",
+        "https://patched.to/showthread.php?tid=260547&action=bump",
+        "https://patched.to/showthread.php?tid=136404&action=bump",
+        "https://patched.to/showthread.php?tid=232065&action=bump",
+        "https://patched.to/showthread.php?tid=124406&action=bump",
+        "https://patched.to/showthread.php?tid=258542&action=bump",
+        "https://patched.to/showthread.php?tid=207170&action=bump",
+        "https://patched.to/showthread.php?tid=124409&action=bump",
+        "https://patched.to/showthread.php?tid=259546&action=bump",
+        "https://patched.to/showthread.php?tid=247377&action=bump",
+        "https://patched.to/showthread.php?tid=259559&action=bump"
+    ],
+    "Voided": [
+        "https://voided.to/showthread.php?tid=20230&action=bump",
+        "https://voided.to/showthread.php?tid=11359&action=bump",
+        "https://voided.to/showthread.php?tid=541&action=bump",
+        "https://voided.to/showthread.php?tid=21964&action=bump",
+        "https://voided.to/showthread.php?tid=21319&action=bump",
+        "https://voided.to/showthread.php?tid=22060&action=bump",
+        "https://voided.to/showthread.php?tid=16812&action=bump",
+        "https://voided.to/showthread.php?tid=17924&action=bump",
+        "https://voided.to/showthread.php?tid=544&action=bump",
+        "https://voided.to/showthread.php?tid=212&action=bump",
+        "https://voided.to/showthread.php?tid=209&action=bump",
+        "https://voided.to/showthread.php?tid=21770&action=bump",
+        "https://voided.to/showthread.php?tid=21966&action=bump",
+        "https://voided.to/showthread.php?tid=16342&action=bump"
+    ]
+}
 
 # ==========================================
 #  TARGETS
@@ -88,7 +131,6 @@ TARGETS = {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input",
             "btn_send": None,
-            # TUS SELECTORES ORIGINALES
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
@@ -117,7 +159,9 @@ BOT_STATE = {
     "current_target": "None", 
     "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
     "cmd_queue": [], 
-    "waking_up": False
+    "waking_up": False,
+    "next_bump": 0, # Timestamp del próximo Bump Global
+    "necesita_2fa": False
 }
 
 app = Flask(__name__)
@@ -126,7 +170,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V30 - 2FA Hold</title>
+    <title>Bot V32 - Auto-Bumper</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -138,9 +182,14 @@ HTML_PANEL = """
         button:hover { background: #007700; }
         .highlight { color: cyan; font-weight: bold; }
         .alert-2fa { border: 2px solid #f00; background: #300; }
+        .bump-status { background: #002200; padding: 5px; text-align: center; border: 1px solid #0f0; margin-bottom: 5px;}
     </style>
 </head>
 <body>
+    <div class="bump-status">
+        ⏰ PRÓXIMO BUMP AUTOMÁTICO: <span class="highlight">{{ bump_time }}</span>
+    </div>
+
     <h2>🎯 TARGET: <span class="highlight">{{ target }}</span></h2>
     <h3>ESTADO: {{ status }}</h3>
     
@@ -153,11 +202,11 @@ HTML_PANEL = """
     </div>
 
     <div class="box alert-2fa">
-        <h3>🔐 CRACKED 2FA</h3>
-        <p>Escribe el código abajo. El bot está ESPERANDO.</p>
+        <h3>🔐 SOLUCIÓN 2FA (Cracked)</h3>
+        <p>Si el bot pide código, ponlo aquí:</p>
         <form action="/solve_2fa" method="post">
-            <input type="text" name="code" placeholder="Código (ej: 123456)" style="width:90%; padding:10px; font-size:16px;" required>
-            <button type="submit">🔓 DESBLOQUEAR</button>
+            <input type="text" name="code" placeholder="Código (ej: 123456)" style="width:90%; padding:8px; margin-bottom:5px;" required>
+            <button type="submit">🔓 ENVIAR CÓDIGO</button>
         </form>
     </div>
 
@@ -190,10 +239,12 @@ def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
+    bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
-                                  screenshot=BOT_STATE["screenshot_base64"])
+                                  screenshot=BOT_STATE["screenshot_base64"],
+                                  bump_time=bump_dt.strftime("%H:%M:%S (Local Render)"))
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -341,7 +392,15 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 inp.send_keys(char)
                 time.sleep(0.01)
             time.sleep(0.5)
-            inp.send_keys(Keys.RETURN)
+            
+            # FORCE SUBMIT para Cracked
+            inp.send_keys(Keys.RETURN) 
+            time.sleep(0.5)
+            inp.send_keys(Keys.ENTER)
+            
+            if not sels["btn_send"]:
+                driver.execute_script("arguments[0].form.submit();", inp)
+            
         else:
             driver.execute_script("""
                 var el = arguments[0]; el.value = arguments[1];
@@ -351,7 +410,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 el.dispatchEvent(new Event('change', {bubbles:true}));
             """, inp, mensaje)
         
-        time.sleep(1)
+        time.sleep(2)
         
         if sels["btn_send"]:
             update_monitor(driver, "🚀 Click Enviar...", target_name)
@@ -359,17 +418,39 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
             except:
                 driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
-        else:
-             update_monitor(driver, "🚀 Enviando (Enter Key)...", target_name)
+        
+        time.sleep(2)
+        texto_remanente = inp.get_attribute("value")
+        if texto_remanente and len(texto_remanente) > 0:
+            return False, "Texto remanente (Fallo Envío)"
             
         return True, "Enviado"
 
     except Exception as e:
         return False, str(e)
 
-# --- PROCESADOR DE COMANDOS CRÍTICO ---
+# --- SISTEMA DE BUMPS ---
+def procesar_bumps(driver, target_name):
+    """Ejecuta los bumps si hay enlaces para el target"""
+    if target_name in BUMP_LISTS:
+        links = BUMP_LISTS[target_name]
+        count = len(links)
+        notificar_telegram(f"🔄 <b>{target_name}:</b> Iniciando Bump de {count} hilos...")
+        
+        for i, link in enumerate(links):
+            try:
+                update_monitor(driver, f"🔄 Bumping {i+1}/{count}...", target_name)
+                driver.get(link)
+                # Espera aleatoria para seguridad
+                time.sleep(random.uniform(3, 5))
+            except Exception as e:
+                print(f"Error Bump {link}: {e}")
+        
+        update_monitor(driver, "✅ BUMPS FINALIZADOS", target_name)
+        notificar_telegram(f"✅ <b>{target_name}:</b> Bumps completados.")
+
+# --- PROCESADOR DE COMANDOS ---
 def procesar_comandos_2fa(driver, target_name):
-    """Bucle específico para manejar 2FA sin salir"""
     while BOT_STATE["cmd_queue"]:
         cmd = BOT_STATE["cmd_queue"].pop(0)
         if cmd["action"] == "solve_2fa":
@@ -379,47 +460,38 @@ def procesar_comandos_2fa(driver, target_name):
             
             update_monitor(driver, f"🔓 Escribiendo Código: {code}...", target_name)
             try:
-                # 1. INTENTO CON SELECTOR ESPECIFICO
-                try:
-                    inp = driver.find_element(By.CSS_SELECTOR, sels["2fa_input"])
-                except:
-                    # 2. FALLBACK: BUSCAR CUALQUIER INPUT
-                    inp = driver.find_element(By.TAG_NAME, "input")
+                try: inp = driver.find_element(By.CSS_SELECTOR, sels["2fa_input"])
+                except: inp = driver.find_element(By.TAG_NAME, "input")
                 
                 inp.clear()
                 inp.send_keys(code)
                 time.sleep(1)
-                
-                # 3. ENVIAR CON ENTER Y CLIC
                 inp.send_keys(Keys.RETURN)
-                try:
-                    driver.find_element(By.CSS_SELECTOR, sels["2fa_btn"]).click()
+                
+                try: driver.find_element(By.CSS_SELECTOR, sels["2fa_btn"]).click()
                 except: pass
                 
                 update_monitor(driver, "⌛ Verificando...", target_name)
-                time.sleep(8) # Dar tiempo a que cargue
+                time.sleep(8) 
                 
                 guardar_cookies(driver, target_name)
                 
                 if config["login_check"] in driver.page_source:
                     update_monitor(driver, "✅ 2FA LOGRADO", target_name)
-                    return True # SALIR DEL MODO 2FA
+                    return True 
                 else:
-                    update_monitor(driver, "❌ CÓDIGO INCORRECTO (Intenta de nuevo)", target_name)
-                    # NO SALIMOS, ESPERAMOS OTRO CODIGO
+                    update_monitor(driver, "❌ CÓDIGO INCORRECTO", target_name)
             except Exception as e:
-                update_monitor(driver, f"❌ Error: {str(e)[:50]}", target_name)
+                update_monitor(driver, f"❌ Error 2FA: {str(e)[:50]}", target_name)
         
         elif cmd["action"] == "refresh":
              driver.refresh()
              time.sleep(3)
-             
     return False
 
 def procesar_comandos_normales(driver):
     if BOT_STATE["cmd_queue"]:
         cmd = BOT_STATE["cmd_queue"].pop(0)
-        # (Lógica normal de manual/refresh omitida para brevedad, igual que antes)
         if cmd["action"] == "refresh": driver.refresh()
         return True
     return False
@@ -435,6 +507,13 @@ def run_bot_logic():
 
             mensaje = next(mensajes_rotativos)
             
+            # ¿Es hora de hacer BUMP?
+            ahora = time.time()
+            hacer_bump = False
+            if ahora >= BOT_STATE["next_bump"]:
+                hacer_bump = True
+                print("⏰ ES HORA DE HACER BUMPS", flush=True)
+            
             for target_name in ["Patched", "Voided", "Cracked"]:
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Cargando...", target_name)
@@ -448,50 +527,53 @@ def run_bot_logic():
                 inyectar_cookies(driver, target_name)
                 driver.get(config["url"])
                 
-                # Pausa para cargar
                 time.sleep(5)
                 
-                # === BLOQUE DE DETECCIÓN 2FA ===
+                # LOGIN CHECK & 2FA
                 if target_name == "Cracked" and "Two-Factor Authentication" in driver.page_source:
-                    notificar_telegram("🔐 <b>CRACKED:</b> Pide 2FA. Bot detenido esperando código.")
-                    
-                    # ENTRAR EN BUCLE INFINITO DE ESPERA (HOLD MODE)
+                    notificar_telegram("🔐 <b>CRACKED:</b> Pide 2FA. Bot detenido.")
                     start_hold = time.time()
-                    while time.time() - start_hold < 600: # 10 minutos de espera max
-                        update_monitor(driver, "🔐 ESPERANDO CÓDIGO (Ponlo en el panel)...", target_name)
-                        
-                        # Solo salimos si procesar_comandos_2fa devuelve True (éxito)
-                        if procesar_comandos_2fa(driver, target_name):
-                            break 
-                        
+                    while time.time() - start_hold < 600: 
+                        update_monitor(driver, "🔐 ESPERANDO CÓDIGO...", target_name)
+                        if procesar_comandos_2fa(driver, target_name): break 
                         time.sleep(2)
-                    
-                    # Si salimos del bucle, verificamos login de nuevo
                 
-                # === LÓGICA NORMAL ===
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
-                    exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     
+                    # 1. SHOUTBOX
+                    exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     if exito:
                         guardar_cookies(driver, target_name)
                         update_monitor(driver, f"✅ ENVIADO", target_name)
                         notificar_telegram(f"✅ <b>{target_name}</b>: Enviado.")
                     else:
                         update_monitor(driver, f"❌ ERROR: {log}", target_name)
+                    
+                    # 2. BUMP THREADS (Si toca)
+                    if hacer_bump and target_name in BUMP_LISTS:
+                        procesar_bumps(driver, target_name)
+                        # Volvemos al home después de los bumps
+                        driver.get(config["url"])
+                        time.sleep(3)
+
                 else:
-                    if target_name != "Cracked": # Ya avisamos del 2FA antes
+                    if target_name != "Cracked":
                         update_monitor(driver, "⚠️ NO LOGUEADO", target_name)
                 
                 time.sleep(5)
 
-            # DORMIR (Salvo que haya comandos)
+            # Si hicimos bumps en este ciclo, actualizamos el timer
+            if hacer_bump:
+                BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
+                notificar_telegram(f"📅 Próxima ronda de Bumps: en 24 horas.")
+
             mins = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
             secs = mins * 60
             start_sleep = time.time()
             while time.time() - start_sleep < secs:
                 update_monitor(driver, f"💤 Durmiendo {(secs - (time.time() - start_sleep))/60:.1f} mins...", "System")
-                if BOT_STATE["cmd_queue"]: break # Despertar si hay comando
+                if BOT_STATE["cmd_queue"]: break 
                 time.sleep(5)
 
         except Exception as e:
