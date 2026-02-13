@@ -143,7 +143,7 @@ TARGETS = {
         "method": "PHYSICAL_SAFE", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
-            "input_box": "#message_input", # <--- ID CORRECTO
+            "input_box": "#message_input", # <--- Confirmado por ti
             "btn_send": None,
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
@@ -184,7 +184,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V38 - Socket Breaker</title>
+    <title>Bot V39 - jQuery Sniper</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -413,52 +413,40 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         update_monitor(driver, f"📝 Escribiendo...", target_name)
         
-        # BÚSQUEDA ROBUSTA DE INPUT
+        # BUSCAR INPUT CON ROBUSTEZ
         try:
             inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         except:
-            try: inp = driver.find_element(By.NAME, "shout") # Fallback MyBB estándar
+            # Fallback a nombre de clase común o nombre
+            try: inp = driver.find_element(By.NAME, "shout")
             except: inp = driver.find_element(By.TAG_NAME, "input")
             
         inp.click()
         time.sleep(0.5)
-        inp.clear() # Limpiar por si acaso
+        inp.clear() # Limpiar
         
         if method == "PHYSICAL_SAFE":
             msg_clean = remove_emojis_linux(mensaje)
             
-            # Tipeo físico para Cracked
+            # --- TÁCTICA HÍBRIDA (V39) ---
+            # 1. Escribir como humano (Selenium)
             for char in msg_clean:
                 inp.send_keys(char)
                 time.sleep(0.01)
             time.sleep(0.5)
             
             if target_name == "Cracked":
-                # --- ESTRATEGIA CRACKED SOCKET-TRIGGER (V38) ---
-                update_monitor(driver, "🚀 Disparando Evento Socket (V38)...", target_name)
-                
-                # 1. Selenium RETURN básico
-                inp.send_keys(Keys.RETURN)
-                time.sleep(0.1)
-                
-                # 2. Inyección de JS Específica para MyBB Shoutbox
-                # Esto simula un evento 'keypress' con código 13 (Enter)
-                # que es lo que suelen escuchar los scripts de socket.io
+                update_monitor(driver, "🚀 Disparando jQuery Trigger...", target_name)
+                # 2. INYECCIÓN DEL CÓDIGO VALIDADO
                 driver.execute_script("""
-                    var e = arguments[0];
-                    // Intento jQuery (Si está cargado)
-                    try { $(e).trigger($.Event('keypress', {which: 13, keyCode: 13})); } catch(err){}
-                    
-                    // Intento Nativo
-                    var ev = new KeyboardEvent('keypress', {
-                        key: 'Enter', code: 'Enter',
-                        keyCode: 13, which: 13,
-                        bubbles: true, cancelable: true
-                    });
-                    e.dispatchEvent(ev);
-                """, inp)
+                    var e = jQuery.Event("keypress");
+                    e.which = 13;
+                    e.keyCode = 13;
+                    $("#message_input").trigger(e);
+                """)
                 
             else:
+                # Para los otros foros (Patched, Voided)
                 inp.send_keys(Keys.RETURN)
                 if not sels["btn_send"]:
                     try: driver.execute_script("arguments[0].form.submit();", inp)
