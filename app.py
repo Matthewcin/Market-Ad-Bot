@@ -37,7 +37,8 @@ BUMP_INTERVAL = 86400
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
-    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud"
+    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud",
+    "🐍 **CUSTOM TELEGRAM BOTS SERVICE ➤** Automate your business! | APIs, Payment Gateways, Scrapers & Group Management ➤ **Fast Delivery** - https://t.me/myConfigCloud"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
