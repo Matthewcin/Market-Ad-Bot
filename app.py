@@ -78,6 +78,22 @@ BUMP_LISTS = {
         "https://voided.to/showthread.php?tid=21770&action=bump",
         "https://voided.to/showthread.php?tid=21966&action=bump",
         "https://voided.to/showthread.php?tid=16342&action=bump"
+    ],
+    "Cracked": [
+        "https://cracked.sh/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/Thread-E-Bank-Patagonia-API-W-C",
+        "https://cracked.sh/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1693270&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=2019478&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=2017278&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1946493&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1969062&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1996007&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1800467&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=1800482&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.sh/mod.php?tid=2020108&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd"
     ]
 }
 
@@ -126,9 +142,8 @@ TARGETS = {
         "login_check": "shoutbox", 
         "method": "PHYSICAL_SAFE", 
         "selectors": {
-            # Selectores Reforzados para Cracked
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
-            "input_box": "input[name='shout']", # Selector más robusto de MyBB
+            "input_box": "input[name='shout']", 
             "btn_send": None,
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
@@ -150,6 +165,9 @@ TARGETS = {
     }
 }
 
+# ==========================================
+#  MEMORIA DEL BOT
+# ==========================================
 BOT_STATE = { 
     "status": "Iniciando...", 
     "current_target": "None", 
@@ -166,7 +184,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V34 - Cracked Fix</title>
+    <title>Bot V36 - Precision Bumper</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -181,9 +199,14 @@ HTML_PANEL = """
         .spy-controls { display: flex; gap: 5px; margin-bottom: 10px; }
         .spy-btn { background: #000044; border-color: #00f; }
         .spy-btn:hover { background: #000088; }
+        .bump-status { background: #002200; padding: 5px; text-align: center; border: 1px solid #0f0; margin-bottom: 5px;}
     </style>
 </head>
 <body>
+    <div class="bump-status">
+        ⏰ PRÓXIMO BUMP AUTOMÁTICO: <span class="highlight">{{ bump_time }}</span>
+    </div>
+
     <h2>🎯 VISTO AHORA: <span class="highlight">{{ target }}</span></h2>
     <h3>ESTADO: {{ status }}</h3>
     
@@ -240,10 +263,12 @@ def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
+    bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
-                                  screenshot=BOT_STATE["screenshot_base64"])
+                                  screenshot=BOT_STATE["screenshot_base64"],
+                                  bump_time=bump_dt.strftime("%H:%M:%S"))
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -388,11 +413,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         update_monitor(driver, f"📝 Escribiendo...", target_name)
         
-        # Intento de búsqueda de input robusto para Cracked
         try:
             inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         except:
-            # Fallback a nombre de clase común o nombre
             try: inp = driver.find_element(By.NAME, "shout")
             except: inp = driver.find_element(By.TAG_NAME, "input")
             
@@ -406,44 +429,18 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 time.sleep(0.01)
             time.sleep(0.5)
             
-            # --- ESTRATEGIA CRACKED V34 ---
-            update_monitor(driver, "🚀 Enviando (Synthetic Event)...", target_name)
+            # --- ESTRATEGIA ACTION CHAINS (V35) ---
+            if target_name == "Cracked":
+                print("💥 Aplicando ActionChains ENTER...", flush=True)
+                ActionChains(driver).move_to_element(inp).click().send_keys(Keys.ENTER).perform()
+                time.sleep(0.5)
+                inp.send_keys(Keys.RETURN)
+            else:
+                inp.send_keys(Keys.RETURN)
             
-            # 1. Key.RETURN físico (Selenium)
-            inp.send_keys(Keys.RETURN)
-            time.sleep(0.2)
-            
-            # 2. Inyección de Evento JS "Enter" (Key 13)
-            driver.execute_script("""
-                var e = arguments[0];
-                var event = new KeyboardEvent('keydown', {
-                    key: 'Enter',
-                    code: 'Enter',
-                    which: 13,
-                    keyCode: 13,
-                    bubbles: true,
-                    cancelable: true
-                });
-                e.dispatchEvent(event);
-                
-                var eventPress = new KeyboardEvent('keypress', {
-                    key: 'Enter',
-                    code: 'Enter',
-                    which: 13,
-                    keyCode: 13,
-                    bubbles: true,
-                    cancelable: true
-                });
-                e.dispatchEvent(eventPress);
-            """, inp)
-            
-            # 3. Forzar submit de formulario si existe
             if not sels["btn_send"]:
-                try:
-                    driver.execute_script("arguments[0].form.requestSubmit();", inp)
-                except:
-                    try: driver.execute_script("arguments[0].form.submit();", inp)
-                    except: pass
+                try: driver.execute_script("arguments[0].form.submit();", inp)
+                except: pass
             
         else:
             driver.execute_script("""
@@ -473,6 +470,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
     except Exception as e:
         return False, str(e)
 
+# --- FUNCIÓN DE BUMP MEJORADA (V36) ---
 def procesar_bumps(driver, target_name):
     if target_name in BUMP_LISTS:
         links = BUMP_LISTS[target_name]
@@ -483,7 +481,13 @@ def procesar_bumps(driver, target_name):
             try:
                 update_monitor(driver, f"🔄 Bumping {i+1}/{count}...", target_name)
                 driver.get(link)
-                time.sleep(random.uniform(3, 5))
+                
+                # TEMPORIZADOR INTELIGENTE
+                if target_name == "Cracked":
+                    time.sleep(10) # 10s exactos para Cracked
+                else:
+                    time.sleep(random.uniform(3, 5)) # 3-5s para los demás
+                    
             except Exception as e:
                 print(f"Error Bump {link}: {e}")
         
