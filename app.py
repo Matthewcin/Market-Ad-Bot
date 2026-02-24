@@ -30,15 +30,16 @@ PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
-MIN_MINUTOS = 31
-MAX_MINUTOS = 36
+# --- CONFIGURACIÓN DE TIEMPO ESTRICTA ---
+TARGET_CYCLE_MINUTES = 31  # <--- EXACTAMENTE 31 MINUTOS DE CICLO
 BUMP_INTERVAL = 86400 
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud",
-    "🐍 **CUSTOM TELEGRAM BOTS SERVICE ➤** Automate your business! | APIs, Payment Gateways, Scrapers & Group Management ➤ **Fast Delivery** - https://t.me/myConfigCloud"
+    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/MateoDev",
+    "🌐 **ELITE PROXY SOLUTIONS ➤** All Proxy Types Under One Roof! | Residential, Mobile & Datacenter | **Use code 20OFF for 20% OFF** ➜ https://coreproxy.io/"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
@@ -144,7 +145,7 @@ TARGETS = {
         "method": "PHYSICAL_SAFE", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
-            "input_box": "#message_input", # <--- Confirmado por ti
+            "input_box": "#message_input", 
             "btn_send": None,
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
@@ -176,7 +177,9 @@ BOT_STATE = {
     "cmd_queue": [], 
     "waking_up": False,
     "next_bump": 0,
-    "necesita_2fa": False
+    "necesita_2fa": False,
+    "start_time": time.time(),
+    "next_cycle_time": 0
 }
 
 app = Flask(__name__)
@@ -185,7 +188,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V39 - jQuery Sniper</title>
+    <title>Bot V43 - Strict 31m & New Ad</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -205,7 +208,7 @@ HTML_PANEL = """
 </head>
 <body>
     <div class="bump-status">
-        ⏰ PRÓXIMO BUMP AUTOMÁTICO: <span class="highlight">{{ bump_time }}</span>
+        ⏰ PRÓXIMO CICLO: <span class="highlight">{{ next_cycle }}</span> | BUMP: <span class="highlight">{{ bump_time }}</span> | UPTIME: <span class="highlight">{{ uptime }}</span>
     </div>
 
     <h2>🎯 VISTO AHORA: <span class="highlight">{{ target }}</span></h2>
@@ -265,11 +268,21 @@ def home(): return redirect(url_for('panel'))
 @app.route('/panel')
 def panel():
     bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
+    uptime = str(datetime.timedelta(seconds=int(time.time() - BOT_STATE["start_time"])))
+    
+    if BOT_STATE["next_cycle_time"] > 0:
+        cycle_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_cycle_time"])
+        cycle_str = cycle_dt.strftime("%H:%M:%S")
+    else:
+        cycle_str = "Trabajando..."
+        
     return render_template_string(HTML_PANEL, 
                                   status=BOT_STATE["status"],
                                   target=BOT_STATE["current_target"],
                                   screenshot=BOT_STATE["screenshot_base64"],
-                                  bump_time=bump_dt.strftime("%H:%M:%S"))
+                                  bump_time=bump_dt.strftime("%H:%M:%S"),
+                                  uptime=uptime,
+                                  next_cycle=cycle_str)
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -414,11 +427,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         update_monitor(driver, f"📝 Escribiendo...", target_name)
         
-        # BUSCAR INPUT CON ROBUSTEZ
         try:
             inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
         except:
-            # Fallback a nombre de clase común o nombre
             try: inp = driver.find_element(By.NAME, "shout")
             except: inp = driver.find_element(By.TAG_NAME, "input")
             
@@ -429,8 +440,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         if method == "PHYSICAL_SAFE":
             msg_clean = remove_emojis_linux(mensaje)
             
-            # --- TÁCTICA HÍBRIDA (V39) ---
-            # 1. Escribir como humano (Selenium)
             for char in msg_clean:
                 inp.send_keys(char)
                 time.sleep(0.01)
@@ -438,7 +447,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
             
             if target_name == "Cracked":
                 update_monitor(driver, "🚀 Disparando jQuery Trigger...", target_name)
-                # 2. INYECCIÓN DEL CÓDIGO VALIDADO
                 driver.execute_script("""
                     var e = jQuery.Event("keypress");
                     e.which = 13;
@@ -447,7 +455,6 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 """)
                 
             else:
-                # Para los otros foros (Patched, Voided)
                 inp.send_keys(Keys.RETURN)
                 if not sels["btn_send"]:
                     try: driver.execute_script("arguments[0].form.submit();", inp)
@@ -597,6 +604,10 @@ def run_bot_logic():
 
             mensaje = next(mensajes_rotativos)
             
+            # --- START CYCLE TIMER ---
+            start_cycle_time = time.time()
+            BOT_STATE["next_cycle_time"] = 0 # Mostramos "Trabajando..." en el panel
+            
             ahora = time.time()
             hacer_bump = False
             if ahora >= BOT_STATE["next_bump"]:
@@ -655,13 +666,24 @@ def run_bot_logic():
                 BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
                 notificar_telegram(f"📅 Próxima ronda de Bumps: en 24 horas.")
 
-            mins = random.uniform(MIN_MINUTOS, MAX_MINUTOS)
-            secs = mins * 60
+            # --- SUEÑO COMPENSATORIO ESTRICTO (31 MINUTOS) ---
+            elapsed_time = time.time() - start_cycle_time
+            target_sleep_seconds = TARGET_CYCLE_MINUTES * 60  # 31 min * 60 = 1860 segundos
+            
+            # Restamos exactamente el tiempo que tardó en trabajar
+            actual_sleep = target_sleep_seconds - elapsed_time
+            
+            if actual_sleep < 0: 
+                actual_sleep = 10 # Fallback de seguridad si el trabajo tardó más de 31 mins
+                
+            BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
+            
+            update_monitor(driver, f"💤 Ciclo en {elapsed_time/60:.1f}m. Duerme {actual_sleep/60:.1f}m para llegar a 31m.", "System")
+            
             start_sleep = time.time()
-            while time.time() - start_sleep < secs:
-                update_monitor(driver, f"💤 Durmiendo {(secs - (time.time() - start_sleep))/60:.1f} mins...", "System")
+            while time.time() - start_sleep < actual_sleep:
                 if procesar_comandos(driver): break
-                time.sleep(5)
+                time.sleep(5) # Revisión rápida para comandos manuales
 
         except Exception as e:
             update_monitor(driver, f"🔥 Crash: {e}", "System")
