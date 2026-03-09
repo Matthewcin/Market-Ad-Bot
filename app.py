@@ -112,11 +112,11 @@ TARGETS = {
             "btn_send": "#patched-chat form > div > div > button"
         },
         "cookies": [
-            {"name": "mybb[lastvisit]", "value": "1769977017", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "sid", "value": "2b104506353778b844157bbe32b863ce", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "c5468676f80b71bbd16e635f6f5fd6ef", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "zQ8UEy1ZpKy6c5MYHmbgu24kqk7Ri4DH", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "lfTSfhxWS8hcTMenmUnSgfwvzctjGqgJ", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     },
@@ -130,7 +130,7 @@ TARGETS = {
             "btn_send": "#sendMessageButton"
         },
         "cookies": [
-            {"name": "sid", "value": "40b546d6915a752b674bfcd94c1fb47a", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "b0ae6f0c40081faadc4ad61d6145a54e", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "mybb[lastactive]", "value": "1770578867", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "my2fa_token", "value": "2cQdoJooJo1xpQolMKntZYHxgKzySp5R", "domain": ".voided.to", "path": "/", "secure": True},
