@@ -6,6 +6,7 @@ import os
 import sys
 import json
 import zipfile
+import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
@@ -30,7 +31,6 @@ PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
-# --- CONFIGURACIÓN DE TIEMPO ESTRICTA ---
 TARGET_CYCLE_MINUTES = 35 
 BUMP_INTERVAL = 86400 
 
@@ -109,13 +109,13 @@ TARGETS = {
         "method": "PHYSICAL_SAFE",
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
-            "input_box": "#patched-chat form input[type='text']",
-            "btn_send": "#patched-chat form > div > div > button"
+            "input_box": ".chat-form-input-editable", # ACTUALIZADO
+            "btn_send": ".chat-form-controls-send" # ACTUALIZADO
         },
         "cookies": [
             {"name": "mybb[lastvisit]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybb[lastactive]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "sid", "value": "c5468676f80b71bbd16e635f6f5fd6ef", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "18d15519b8811ec9d04cfa718d65a117", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "my2fa_token", "value": "lfTSfhxWS8hcTMenmUnSgfwvzctjGqgJ", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
@@ -128,14 +128,14 @@ TARGETS = {
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
-            "btn_send": "#sendMessageButton"
+            "btn_send": "#sendMessageButton" # ACTUALIZADO
         },
         "cookies": [
-            {"name": "sid", "value": "b0ae6f0c40081faadc4ad61d6145a54e", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "e1a4b4ed91d70fc65b72c1e6593a3b4b", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1770578867", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "2cQdoJooJo1xpQolMKntZYHxgKzySp5R", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "mybb[lastvisit]", "value": "1770577785", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1773261699", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "mI9mVzw1vz1egnq6T27oR2SDc8nKgCTd", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1773185856", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "155_4nU0HMQWpYNek2yeaHEYB4YyVTUzqjZg9v5dKZ2CmBE7mvxK72", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     },
@@ -167,20 +167,7 @@ TARGETS = {
     }
 }
 
-# ==========================================
-#  MEMORIA DEL BOT
-# ==========================================
-BOT_STATE = { 
-    "status": "Iniciando...", 
-    "current_target": "None", 
-    "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
-    "cmd_queue": [], 
-    "waking_up": False,
-    "next_bump": 0,
-    "necesita_2fa": False,
-    "start_time": time.time(),
-    "next_cycle_time": 0
-}
+BOT_STATE = { "status": "Iniciando...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, "cmd_queue": [], "waking_up": False, "next_bump": 0, "necesita_2fa": False, "start_time": time.time(), "next_cycle_time": 0 }
 
 app = Flask(__name__)
 
@@ -188,7 +175,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V45 - Final Stable</title>
+    <title>Bot V46 - Full alignment</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -206,10 +193,8 @@ HTML_PANEL = """
     <div class="bump-status">
         ⏰ PRÓXIMO CICLO: <span class="highlight">{{ next_cycle }}</span> | BUMP: <span class="highlight">{{ bump_time }}</span>
     </div>
-
     <h2>🎯 VISTO AHORA: <span class="highlight">{{ target }}</span></h2>
     <h3>ESTADO: {{ status }}</h3>
-    
     <div class="monitor">
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
@@ -217,24 +202,21 @@ HTML_PANEL = """
             <h3>NO HAY IMAGEN</h3>
         {% endif %}
     </div>
-
     <div class="box">
-        <h3>👁️ CAMBIAR VISTA (SPYGLASS)</h3>
+        <h3>👁️ CAMBIAR VISTA</h3>
         <div style="display:flex; gap:5px;">
             <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
             <form action="/peek/Voided" method="post" style="flex:1"><button style="background:#004">VOIDED</button></form>
             <form action="/peek/Cracked" method="post" style="flex:1"><button style="background:#004">CRACKED</button></form>
         </div>
     </div>
-
-    <div class="box">
+    <div class="box" style="border-color:red;">
         <h3>🔐 SOLUCIÓN 2FA</h3>
         <form action="/solve_2fa" method="post">
             <input type="text" name="code" placeholder="Código..." style="width:70%; padding:8px;">
             <button type="submit" style="width:25%;">🔓</button>
         </form>
     </div>
-
     <div class="controls" style="margin-top:10px;">
         <div class="box">
             <h3>📝 Manual</h3>
@@ -260,49 +242,33 @@ HTML_PANEL = """
 
 @app.route('/')
 def home(): return redirect(url_for('panel'))
-
 @app.route('/panel')
 def panel():
     bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
-    cycle_str = datetime.datetime.fromtimestamp(BOT_STATE["next_cycle_time"]).strftime("%H:%M:%S") if BOT_STATE["next_cycle_time"] > 0 else "Calculando..."
-    return render_template_string(HTML_PANEL, 
-                                  status=BOT_STATE["status"],
-                                  target=BOT_STATE["current_target"],
-                                  screenshot=BOT_STATE["screenshot_base64"],
-                                  bump_time=bump_dt.strftime("%H:%M:%S"),
-                                  next_cycle=cycle_str)
+    cycle_str = datetime.datetime.fromtimestamp(BOT_STATE["next_cycle_time"]).strftime("%H:%M:%S") if BOT_STATE["next_cycle_time"] > 0 else "En curso..."
+    uptime = str(datetime.timedelta(seconds=int(time.time() - BOT_STATE["start_time"])))
+    return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_dt.strftime("%H:%M:%S"), next_cycle=cycle_str, uptime=uptime)
 
 @app.route('/cmd', methods=['POST'])
 def command():
-    BOT_STATE["cmd_queue"].append({"action": request.form.get('action')})
-    BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].append({"action": request.form.get('action')}); BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
-
 @app.route('/peek/<target>', methods=['POST'])
 def peek(target):
-    BOT_STATE["cmd_queue"].insert(0, {"action": "peek", "target": target})
-    BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].insert(0, {"action": "peek", "target": target}); BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
-
 @app.route('/manual', methods=['POST'])
 def manual():
-    BOT_STATE["cmd_queue"].append({"action": "manual", "target": request.form.get('target'), "msg": request.form.get('msg')})
-    BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].append({"action": "manual", "target": request.form.get('target'), "msg": request.form.get('msg')}); BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
-
 @app.route('/solve_2fa', methods=['POST'])
 def solve_2fa():
-    BOT_STATE["cmd_queue"].append({"action": "solve_2fa", "code": request.form.get('code')})
-    BOT_STATE["waking_up"] = True
+    BOT_STATE["cmd_queue"].append({"action": "solve_2fa", "code": request.form.get('code')}); BOT_STATE["waking_up"] = True
     return redirect(url_for('panel'))
 
 def remove_emojis_linux(text): return "".join(c for c in text if ord(c) < 65536)
-
 def notificar_telegram(msg):
-    try:
-        import requests
-        requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
-            data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
+    try: requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
     except: pass
 
 def update_monitor(driver, status, target=None):
@@ -353,7 +319,13 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         
         update_monitor(driver, "📝 Escribiendo...", target_name)
         inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
-        inp.click(); time.sleep(0.5); inp.clear()
+        inp.click(); time.sleep(0.5)
+        
+        # Especial para Patched (ContentEditable)
+        if target_name == "Patched":
+            driver.execute_script("arguments[0].innerText = '';", inp)
+        else:
+            inp.clear()
         
         msg_clean = remove_emojis_linux(mensaje)
         for char in msg_clean:
@@ -364,13 +336,14 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
             update_monitor(driver, "🚀 jQuery Envío...", target_name)
             driver.execute_script('var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e);')
         else:
-            inp.send_keys(Keys.RETURN)
             if sels["btn_send"]:
                 try: wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
                 except: driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
+            else:
+                inp.send_keys(Keys.RETURN)
         
         time.sleep(2)
-        return (inp.get_attribute("value") == ""), "Envío verificado"
+        return True, "Envío realizado"
     except Exception as e: return False, str(e)
 
 def procesar_bumps(driver, target_name):
@@ -388,8 +361,7 @@ def procesar_comandos(driver):
     if BOT_STATE["cmd_queue"]:
         cmd = BOT_STATE["cmd_queue"].pop(0); act = cmd["action"]
         if act == "peek":
-            tgt = cmd["target"]; config = TARGETS[tgt]
-            driver.delete_all_cookies()
+            tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies()
             if tgt == "Cracked": driver.get(config["url"]); time.sleep(3)
             driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
             update_monitor(driver, f"👀 Viendo {tgt}...", tgt); time.sleep(5); return True
@@ -401,8 +373,7 @@ def procesar_comandos(driver):
             except: pass
             return True
         elif act == "manual":
-            tgt = cmd["target"]; config = TARGETS[tgt]
-            driver.delete_all_cookies(); driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
+            tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies(); driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
             time.sleep(5); ejecutar_accion_foro(driver, tgt, cmd["msg"]); return True
         elif act == "refresh": driver.refresh(); return True
     return False
@@ -444,14 +415,14 @@ def run_bot_logic():
             actual_sleep = (TARGET_CYCLE_MINUTES * 60) - elapsed
             if actual_sleep < 10: actual_sleep = 10
             BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
-            update_monitor(driver, f"💤 Espera {actual_sleep/60:.1f}m", "System")
+            update_monitor(driver, f"💤 Espera {actual_sleep/60:.1f}m", "Sist")
             
             st = time.time()
             while time.time() - st < actual_sleep:
                 if procesar_comandos(driver): break
                 time.sleep(10)
         except Exception as e:
-            update_monitor(driver, f"🔥 Error: {e}", "System")
+            update_monitor(driver, f"🔥 Error: {e}", "Sist")
             if driver: driver.quit(); driver = None
             time.sleep(30)
 
