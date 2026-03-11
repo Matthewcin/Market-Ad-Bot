@@ -10,7 +10,6 @@ import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-# --- LIBRERÍAS SELENIUM ---
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
@@ -20,9 +19,6 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-# ==========================================
-#  CONFIGURACIÓN GLOBAL
-# ==========================================
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
 
@@ -31,7 +27,7 @@ PROXY_PORT = 6969
 PROXY_USER = "Be0FNhDM"
 PROXY_PASS = "1sUoEgRq"
 
-TARGET_CYCLE_MINUTES = 35 
+TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
 
 LISTA_MENSAJES = [
@@ -43,9 +39,6 @@ LISTA_MENSAJES = [
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
-# ==========================================
-#  LISTAS DE BUMP
-# ==========================================
 BUMP_LISTS = {
     "Patched": [
         "https://patched.to/showthread.php?tid=248122&action=bump",
@@ -99,19 +92,10 @@ BUMP_LISTS = {
     ]
 }
 
-# ==========================================
-#  TARGETS
-# ==========================================
 TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
-        "method": "PHYSICAL_SAFE",
-        "selectors": {
-            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
-            "input_box": ".chat-form-input-editable", # ACTUALIZADO
-            "btn_send": ".chat-form-controls-send" # ACTUALIZADO
-        },
         "cookies": [
             {"name": "mybb[lastvisit]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybb[lastactive]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
@@ -124,12 +108,6 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
-        "method": "JS_INJECTION",
-        "selectors": {
-            "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
-            "input_box": "#messageInput",
-            "btn_send": "#sendMessageButton" # ACTUALIZADO
-        },
         "cookies": [
             {"name": "sid", "value": "e1a4b4ed91d70fc65b72c1e6593a3b4b", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
@@ -142,11 +120,9 @@ TARGETS = {
     "Cracked": {
         "url": "https://cracked.sh/",
         "login_check": "shoutbox", 
-        "method": "PHYSICAL_SAFE", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input", 
-            "btn_send": None,
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
@@ -175,7 +151,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V46 - Full alignment</title>
+    <title>Bot V49 - DOM Injector</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -242,6 +218,7 @@ HTML_PANEL = """
 
 @app.route('/')
 def home(): return redirect(url_for('panel'))
+
 @app.route('/panel')
 def panel():
     bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
@@ -251,22 +228,30 @@ def panel():
 
 @app.route('/cmd', methods=['POST'])
 def command():
-    BOT_STATE["cmd_queue"].append({"action": request.form.get('action')}); BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].append({"action": request.form.get('action')})
+    BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
+
 @app.route('/peek/<target>', methods=['POST'])
 def peek(target):
-    BOT_STATE["cmd_queue"].insert(0, {"action": "peek", "target": target}); BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].insert(0, {"action": "peek", "target": target})
+    BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
+
 @app.route('/manual', methods=['POST'])
 def manual():
-    BOT_STATE["cmd_queue"].append({"action": "manual", "target": request.form.get('target'), "msg": request.form.get('msg')}); BOT_STATE["waking_up"] = True 
+    BOT_STATE["cmd_queue"].append({"action": "manual", "target": request.form.get('target'), "msg": request.form.get('msg')})
+    BOT_STATE["waking_up"] = True 
     return redirect(url_for('panel'))
+
 @app.route('/solve_2fa', methods=['POST'])
 def solve_2fa():
-    BOT_STATE["cmd_queue"].append({"action": "solve_2fa", "code": request.form.get('code')}); BOT_STATE["waking_up"] = True
+    BOT_STATE["cmd_queue"].append({"action": "solve_2fa", "code": request.form.get('code')})
+    BOT_STATE["waking_up"] = True
     return redirect(url_for('panel'))
 
 def remove_emojis_linux(text): return "".join(c for c in text if ord(c) < 65536)
+
 def notificar_telegram(msg):
     try: requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
     except: pass
@@ -309,41 +294,65 @@ def init_driver():
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
-    config = TARGETS[target_name]; sels = config["selectors"]; wait = WebDriverWait(driver, 15)
+    config = TARGETS[target_name]
+    msg_clean = remove_emojis_linux(mensaje)
+    
     try:
-        try:
-            update_monitor(driver, "🖱️ MKP...", target_name)
-            wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_marketplace"]))).click()
-            time.sleep(2)
-        except: pass
-        
-        update_monitor(driver, "📝 Escribiendo...", target_name)
-        inp = wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["input_box"])))
-        inp.click(); time.sleep(0.5)
-        
-        # Especial para Patched (ContentEditable)
+        update_monitor(driver, "🖱️ Targeting Marketplace...", target_name)
         if target_name == "Patched":
-            driver.execute_script("arguments[0].innerText = '';", inp)
-        else:
-            inp.clear()
-        
-        msg_clean = remove_emojis_linux(mensaje)
-        for char in msg_clean:
-            inp.send_keys(char); time.sleep(0.01)
-        time.sleep(0.5)
-        
-        if target_name == "Cracked":
-            update_monitor(driver, "🚀 jQuery Envío...", target_name)
-            driver.execute_script('var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e);')
-        else:
-            if sels["btn_send"]:
-                try: wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sels["btn_send"]))).click()
-                except: driver.execute_script("document.querySelector(arguments[0]).click()", sels["btn_send"])
-            else:
-                inp.send_keys(Keys.RETURN)
-        
+            driver.execute_script("Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Marketplace')).click();")
+        elif target_name == "Voided":
+            driver.execute_script("document.querySelector(\"a[data-shoutbox-room='#market']\").click();")
+        elif target_name == "Cracked":
+            try: WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
+            except: pass
         time.sleep(2)
-        return True, "Envío realizado"
+        
+        update_monitor(driver, "🚀 Injecting JS Payload...", target_name)
+        
+        if target_name == "Patched":
+            script = """
+                var chatBox = document.querySelector('.chat-form-input-editable');
+                if(chatBox) {
+                    chatBox.focus();
+                    document.execCommand('insertText', false, arguments[0]);
+                    setTimeout(function() {
+                        var sendBtn = document.querySelector('.chat-form-controls-send');
+                        if(sendBtn) sendBtn.click();
+                    }, 500);
+                }
+            """
+            driver.execute_script(script, msg_clean)
+            
+        elif target_name == "Voided":
+            script = """
+                let chatBox = document.getElementById('messageInput');
+                if(chatBox) {
+                    let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                    nativeInputValueSetter.call(chatBox, arguments[0]);
+                    chatBox.dispatchEvent(new Event('input', { bubbles: true }));
+                    setTimeout(function() {
+                        let btn = document.getElementById('sendMessageButton');
+                        if(btn) btn.click();
+                    }, 500);
+                }
+            """
+            driver.execute_script(script, msg_clean)
+            
+        elif target_name == "Cracked":
+            try:
+                inp = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["input_box"])))
+                inp.click()
+                inp.clear()
+                for char in msg_clean:
+                    inp.send_keys(char)
+                    time.sleep(0.01)
+                time.sleep(0.5)
+                driver.execute_script('var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e);')
+            except: pass
+            
+        time.sleep(3)
+        return True, "Payload delivered"
     except Exception as e: return False, str(e)
 
 def procesar_bumps(driver, target_name):
@@ -426,5 +435,6 @@ def run_bot_logic():
             if driver: driver.quit(); driver = None
             time.sleep(30)
 
-if __name__ != '__main__': threading.Thread(target=run_bot_logic, daemon=True).start()
-if __name__ == '__main__': app.run(host='0.0.0.0', port=5000)
+if __name__ == '__main__': 
+    threading.Thread(target=run_bot_logic, daemon=True).start()
+    app.run(host='0.0.0.0', port=5000)
