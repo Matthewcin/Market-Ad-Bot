@@ -96,6 +96,12 @@ TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
+        "method": "PHYSICAL_SAFE",
+        "selectors": {
+            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
+            "input_box": ".chat-form-input-editable", 
+            "btn_send": ".chat-form-controls-send" 
+        },
         "cookies": [
             {"name": "mybb[lastvisit]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybb[lastactive]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
@@ -108,6 +114,12 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
+        "method": "JS_INJECTION",
+        "selectors": {
+            "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
+            "input_box": "#messageInput",
+            "btn_send": "#sendMessageButton" 
+        },
         "cookies": [
             {"name": "sid", "value": "e1a4b4ed91d70fc65b72c1e6593a3b4b", "domain": ".voided.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
@@ -120,9 +132,11 @@ TARGETS = {
     "Cracked": {
         "url": "https://cracked.sh/",
         "login_check": "shoutbox", 
+        "method": "PHYSICAL_SAFE", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input", 
+            "btn_send": None,
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
@@ -143,7 +157,7 @@ TARGETS = {
     }
 }
 
-BOT_STATE = { "status": "Iniciando...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, "cmd_queue": [], "waking_up": False, "next_bump": 0, "necesita_2fa": False, "start_time": time.time(), "next_cycle_time": 0 }
+BOT_STATE = { "status": "Initializing...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, "cmd_queue": [], "waking_up": False, "next_bump": 0, "necesita_2fa": False, "start_time": time.time(), "next_cycle_time": 0 }
 
 app = Flask(__name__)
 
@@ -151,7 +165,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V49 - DOM Injector</title>
+    <title>Bot V51 - Error Handler</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -167,19 +181,19 @@ HTML_PANEL = """
 </head>
 <body>
     <div class="bump-status">
-        ⏰ PRÓXIMO CICLO: <span class="highlight">{{ next_cycle }}</span> | BUMP: <span class="highlight">{{ bump_time }}</span>
+        ⏰ NEXT CYCLE: <span class="highlight">{{ next_cycle }}</span> | BUMP: <span class="highlight">{{ bump_time }}</span>
     </div>
-    <h2>🎯 VISTO AHORA: <span class="highlight">{{ target }}</span></h2>
-    <h3>ESTADO: {{ status }}</h3>
+    <h2>🎯 TARGET NOW: <span class="highlight">{{ target }}</span></h2>
+    <h3>STATUS: {{ status }}</h3>
     <div class="monitor">
         {% if screenshot %}
             <img src="data:image/png;base64,{{ screenshot }}" />
         {% else %}
-            <h3>NO HAY IMAGEN</h3>
+            <h3>NO IMAGE</h3>
         {% endif %}
     </div>
     <div class="box">
-        <h3>👁️ CAMBIAR VISTA</h3>
+        <h3>👁️ SPYGLASS VIEW</h3>
         <div style="display:flex; gap:5px;">
             <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
             <form action="/peek/Voided" method="post" style="flex:1"><button style="background:#004">VOIDED</button></form>
@@ -187,15 +201,15 @@ HTML_PANEL = """
         </div>
     </div>
     <div class="box" style="border-color:red;">
-        <h3>🔐 SOLUCIÓN 2FA</h3>
+        <h3>🔐 2FA SOLUTION</h3>
         <form action="/solve_2fa" method="post">
-            <input type="text" name="code" placeholder="Código..." style="width:70%; padding:8px;">
+            <input type="text" name="code" placeholder="Code..." style="width:70%; padding:8px;">
             <button type="submit" style="width:25%;">🔓</button>
         </form>
     </div>
     <div class="controls" style="margin-top:10px;">
         <div class="box">
-            <h3>📝 Manual</h3>
+            <h3>📝 Manual Send</h3>
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; margin-bottom:5px;">
                     <option value="Patched">Patched</option>
@@ -207,9 +221,9 @@ HTML_PANEL = """
             </form>
         </div>
         <div class="box">
-            <h3>⚡ Sist</h3>
+            <h3>⚡ System</h3>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ CF</button></form>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refrescar</button></form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refresh</button></form>
         </div>
     </div>
 </body>
@@ -221,10 +235,19 @@ def home(): return redirect(url_for('panel'))
 
 @app.route('/panel')
 def panel():
-    bump_dt = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"])
-    cycle_str = datetime.datetime.fromtimestamp(BOT_STATE["next_cycle_time"]).strftime("%H:%M:%S") if BOT_STATE["next_cycle_time"] > 0 else "En curso..."
+    if BOT_STATE["next_bump"] > 0:
+        bump_str = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"]).strftime("%H:%M:%S")
+    else:
+        bump_str = "Pending..."
+
+    if BOT_STATE["next_cycle_time"] > 0:
+        cycle_str = datetime.datetime.fromtimestamp(BOT_STATE["next_cycle_time"]).strftime("%H:%M:%S")
+    else:
+        cycle_str = "Working..."
+
     uptime = str(datetime.timedelta(seconds=int(time.time() - BOT_STATE["start_time"])))
-    return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_dt.strftime("%H:%M:%S"), next_cycle=cycle_str, uptime=uptime)
+    
+    return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_str, next_cycle=cycle_str, uptime=uptime)
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -299,45 +322,56 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
     
     try:
         update_monitor(driver, "🖱️ Targeting Marketplace...", target_name)
-        if target_name == "Patched":
-            driver.execute_script("Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Marketplace')).click();")
-        elif target_name == "Voided":
-            driver.execute_script("document.querySelector(\"a[data-shoutbox-room='#market']\").click();")
-        elif target_name == "Cracked":
-            try: WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
-            except: pass
-        time.sleep(2)
+        try:
+            if target_name == "Patched":
+                driver.execute_script("try { var btn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Marketplace')); if(btn) btn.click(); } catch(e) {}")
+            elif target_name == "Voided":
+                driver.execute_script("try { var btn = document.querySelector(\"a[data-shoutbox-room='#market']\"); if(btn) btn.click(); } catch(e) {}")
+            elif target_name == "Cracked":
+                WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
+        except: pass
         
+        time.sleep(2)
         update_monitor(driver, "🚀 Injecting JS Payload...", target_name)
         
         if target_name == "Patched":
             script = """
-                var chatBox = document.querySelector('.chat-form-input-editable');
-                if(chatBox) {
-                    chatBox.focus();
-                    document.execCommand('insertText', false, arguments[0]);
-                    setTimeout(function() {
-                        var sendBtn = document.querySelector('.chat-form-controls-send');
-                        if(sendBtn) sendBtn.click();
-                    }, 500);
-                }
+                try {
+                    var chatBox = document.querySelector('.chat-form-input-editable');
+                    if(chatBox) {
+                        chatBox.focus();
+                        document.execCommand('insertText', false, arguments[0]);
+                        setTimeout(function() {
+                            var sendBtn = document.querySelector('.chat-form-controls-send');
+                            if(sendBtn) sendBtn.click();
+                        }, 500);
+                        return true;
+                    }
+                    return false;
+                } catch(e) { return false; }
             """
-            driver.execute_script(script, msg_clean)
+            res = driver.execute_script(script, msg_clean)
+            if not res: raise Exception("Chatbox not found on Patched")
             
         elif target_name == "Voided":
             script = """
-                let chatBox = document.getElementById('messageInput');
-                if(chatBox) {
-                    let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-                    nativeInputValueSetter.call(chatBox, arguments[0]);
-                    chatBox.dispatchEvent(new Event('input', { bubbles: true }));
-                    setTimeout(function() {
-                        let btn = document.getElementById('sendMessageButton');
-                        if(btn) btn.click();
-                    }, 500);
-                }
+                try {
+                    let chatBox = document.getElementById('messageInput');
+                    if(chatBox) {
+                        let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                        nativeInputValueSetter.call(chatBox, arguments[0]);
+                        chatBox.dispatchEvent(new Event('input', { bubbles: true }));
+                        setTimeout(function() {
+                            let btn = document.getElementById('sendMessageButton');
+                            if(btn) btn.click();
+                        }, 500);
+                        return true;
+                    }
+                    return false;
+                } catch(e) { return false; }
             """
-            driver.execute_script(script, msg_clean)
+            res = driver.execute_script(script, msg_clean)
+            if not res: raise Exception("Chatbox not found on Voided")
             
         elif target_name == "Cracked":
             try:
@@ -348,12 +382,13 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     inp.send_keys(char)
                     time.sleep(0.01)
                 time.sleep(0.5)
-                driver.execute_script('var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e);')
+                driver.execute_script('try { var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e); } catch(err) {}')
             except: pass
             
         time.sleep(3)
         return True, "Payload delivered"
-    except Exception as e: return False, str(e)
+    except Exception as e: 
+        return False, str(e)
 
 def procesar_bumps(driver, target_name):
     if target_name in BUMP_LISTS:
@@ -373,7 +408,7 @@ def procesar_comandos(driver):
             tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies()
             if tgt == "Cracked": driver.get(config["url"]); time.sleep(3)
             driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
-            update_monitor(driver, f"👀 Viendo {tgt}...", tgt); time.sleep(5); return True
+            update_monitor(driver, f"👀 Viewing {tgt}...", tgt); time.sleep(5); return True
         elif act == "solve_2fa":
             try:
                 inp = driver.find_element(By.CSS_SELECTOR, TARGETS["Cracked"]["selectors"]["2fa_input"])
@@ -393,12 +428,13 @@ def run_bot_logic():
         try:
             if driver is None: driver = init_driver()
             mensaje = next(mensajes_rotativos); start_cycle_time = time.time()
-            hacer_bump = (time.time() >= BOT_STATE["next_bump"])
+            hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
+            if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
             for target_name in ["Patched", "Voided", "Cracked"]:
                 if procesar_comandos(driver): continue
                 config = TARGETS[target_name]
-                update_monitor(driver, "🌍 Cargando...", target_name)
+                update_monitor(driver, "🌍 Loading...", target_name)
                 driver.delete_all_cookies()
                 if target_name == "Cracked": driver.get(config["url"]); time.sleep(5)
                 driver.get(config["url"] + "404_c"); inyectar_cookies(driver, target_name); driver.get(config["url"])
@@ -407,31 +443,36 @@ def run_bot_logic():
                 if target_name == "Cracked" and "Two-Factor Authentication" in driver.page_source:
                     start_hold = time.time()
                     while time.time() - start_hold < 600:
-                        update_monitor(driver, "🔐 2FA ESPERA...", target_name)
+                        update_monitor(driver, "🔐 2FA WAITING...", target_name)
                         if procesar_comandos(driver): break
                         time.sleep(2)
                 
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
-                    if exito: notificar_telegram(f"✅ <b>{target_name}</b>: Enviado.")
-                    else: update_monitor(driver, f"❌ {log}", target_name)
+                    if exito: 
+                        notificar_telegram(f"✅ <b>{target_name}</b>: Sent.")
+                    else: 
+                        update_monitor(driver, f"❌ {log}", target_name)
+                        notificar_telegram(f"❌ <b>{target_name}</b>: Failed.\n<code>{log}</code>")
                     if hacer_bump: procesar_bumps(driver, target_name); driver.get(config["url"]); time.sleep(3)
-                else: update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
+                else: 
+                    update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
+                    notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed.")
             
             if hacer_bump: BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
             elapsed = time.time() - start_cycle_time
             actual_sleep = (TARGET_CYCLE_MINUTES * 60) - elapsed
             if actual_sleep < 10: actual_sleep = 10
             BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
-            update_monitor(driver, f"💤 Espera {actual_sleep/60:.1f}m", "Sist")
+            update_monitor(driver, f"💤 Sleep {actual_sleep/60:.1f}m", "System")
             
             st = time.time()
             while time.time() - st < actual_sleep:
                 if procesar_comandos(driver): break
                 time.sleep(10)
         except Exception as e:
-            update_monitor(driver, f"🔥 Error: {e}", "Sist")
+            update_monitor(driver, f"🔥 Error: {e}", "System")
             if driver: driver.quit(); driver = None
             time.sleep(30)
 
