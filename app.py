@@ -90,7 +90,6 @@ TARGETS = {
     "Patched": {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
-        "method": "PHYSICAL_SAFE",
         "selectors": {
             "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
             "input_box": ".chat-form-input-editable", 
@@ -108,7 +107,6 @@ TARGETS = {
     "Voided": {
         "url": "https://voided.to/",
         "login_check": "messageInput",
-        "method": "JS_INJECTION",
         "selectors": {
             "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
             "input_box": "#messageInput",
@@ -126,7 +124,6 @@ TARGETS = {
     "Cracked": {
         "url": "https://cracked.sh/",
         "login_check": "shoutbox", 
-        "method": "PHYSICAL_SAFE", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
             "input_box": "#message_input", 
@@ -151,7 +148,18 @@ TARGETS = {
     }
 }
 
-BOT_STATE = { "status": "Initializing...", "current_target": "None", "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, "cmd_queue": [], "waking_up": False, "next_bump": 0, "necesita_2fa": False, "start_time": time.time(), "next_cycle_time": 0 }
+BOT_STATE = { 
+    "status": "Initializing...", 
+    "current_target": "None", 
+    "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
+    "cmd_queue": [], 
+    "waking_up": False, 
+    "next_bump": 0, 
+    "necesita_2fa": False, 
+    "start_time": time.time(), 
+    "next_cycle_time": 0,
+    "screenshot_base64": None
+}
 
 app = Flask(__name__)
 
@@ -159,7 +167,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V54 - Proxy Removed</title>
+    <title>Bot V61 - Render Deployment</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -216,7 +224,6 @@ HTML_PANEL = """
         </div>
         <div class="box">
             <h3>⚡ System</h3>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit">🖱️ CF</button></form>
             <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refresh</button></form>
         </div>
     </div>
@@ -394,7 +401,7 @@ def procesar_bumps(driver, target_name):
         for i, link in enumerate(links):
             try:
                 update_monitor(driver, f"🔄 {i+1}/{count}", target_name); driver.get(link)
-                time.sleep(10 if target_name == "Cracked" else 4)
+                time.sleep(10 if target_name == "Cracked" else 5)
             except: pass
         notificar_telegram(f"✅ <b>{target_name}:</b> Bumps OK.")
 
@@ -421,7 +428,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Actualizado...</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running Final V61</b>")
     driver = None
     while True:
         try:
