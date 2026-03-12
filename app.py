@@ -5,7 +5,6 @@ import threading
 import os
 import sys
 import json
-import zipfile
 import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -21,11 +20,6 @@ from selenium.webdriver.support import expected_conditions as EC
 
 TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
 TELEGRAM_CHAT_ID = "-5172904911" 
-
-PROXY_HOST = "lite.flashproxy.io"
-PROXY_PORT = 6969
-PROXY_USER = "Be0FNhDM"
-PROXY_PASS = "1sUoEgRq"
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
@@ -165,7 +159,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V53 - System Restored</title>
+    <title>Bot V54 - Proxy Removed</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -286,14 +280,6 @@ def update_monitor(driver, status, target=None):
         try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
         except: pass
 
-def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
-    manifest_json = """{"version": "1.0.0", "manifest_version": 2, "name": "Chrome Proxy", "permissions": ["proxy", "tabs", "unlimitedStorage", "storage", "<all_urls>", "webRequest", "webRequestBlocking"], "background": {"scripts": ["background.js"]}, "minimum_chrome_version":"22.0.0"}"""
-    background_js = f"""var config = {{mode: "fixed_servers", rules: {{singleProxy: {{scheme: "http", host: "{proxy_host}", port: parseInt({proxy_port})}}, bypassList: ["localhost"]}}}}; chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}}); function callbackFn(details) {{return {{authCredentials: {{username: "{proxy_username}", password: "{proxy_password}"}}}};}} chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);"""
-    plugin_file = 'proxy_auth_plugin.zip'
-    with zipfile.ZipFile(plugin_file, 'w') as zp:
-        zp.writestr("manifest.json", manifest_json); zp.writestr("background.js", background_js)
-    return os.path.abspath(plugin_file)
-
 def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
@@ -310,9 +296,12 @@ def guardar_cookies(driver, target_name):
 
 def init_driver():
     options = Options()
-    options.add_extension(create_proxy_auth_extension(PROXY_HOST, PROXY_PORT, PROXY_USER, PROXY_PASS))
     options.binary_location = "/usr/bin/chromium"
-    options.add_argument("--headless"); options.add_argument("--no-sandbox"); options.add_argument("--disable-dev-shm-usage"); options.add_argument("--disable-gpu"); options.add_argument("--window-size=1920,1080")
+    options.add_argument("--headless")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-gpu")
+    options.add_argument("--window-size=1920,1080")
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
 
