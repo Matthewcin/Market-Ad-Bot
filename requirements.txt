@@ -1,7 +1,3 @@
-flask
-requests
-gunicorn
+Flask
 selenium
-webdriver-manager
-tls_client
-typing_extensions
+requests
