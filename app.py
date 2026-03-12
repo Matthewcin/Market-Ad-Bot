@@ -165,7 +165,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V51 - Error Handler</title>
+    <title>Bot V53 - System Restored</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -231,9 +231,6 @@ HTML_PANEL = """
 """
 
 @app.route('/')
-def home(): return redirect(url_for('panel'))
-
-@app.route('/panel')
 def panel():
     if BOT_STATE["next_bump"] > 0:
         bump_str = datetime.datetime.fromtimestamp(BOT_STATE["next_bump"]).strftime("%H:%M:%S")
@@ -246,7 +243,6 @@ def panel():
         cycle_str = "Working..."
 
     uptime = str(datetime.timedelta(seconds=int(time.time() - BOT_STATE["start_time"])))
-    
     return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_str, next_cycle=cycle_str, uptime=uptime)
 
 @app.route('/cmd', methods=['POST'])
@@ -276,8 +272,12 @@ def solve_2fa():
 def remove_emojis_linux(text): return "".join(c for c in text if ord(c) < 65536)
 
 def notificar_telegram(msg):
-    try: requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"})
-    except: pass
+    try: 
+        res = requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"}, timeout=10)
+        if res.status_code != 200:
+            print(f"Telegram API Error: {res.status_code} - {res.text}", flush=True)
+    except Exception as e: 
+        print(f"Telegram Connection Error: {e}", flush=True)
 
 def update_monitor(driver, status, target=None):
     BOT_STATE["status"] = status
@@ -324,12 +324,20 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         update_monitor(driver, "🖱️ Targeting Marketplace...", target_name)
         try:
             if target_name == "Patched":
-                driver.execute_script("try { var btn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.includes('Marketplace')); if(btn) btn.click(); } catch(e) {}")
+                driver.execute_script("""
+                    var btns = document.querySelectorAll('button');
+                    for(var i=0; i<btns.length; i++){
+                        if(btns[i].textContent.trim() === 'Marketplace'){
+                            btns[i].click(); break;
+                        }
+                    }
+                """)
             elif target_name == "Voided":
-                driver.execute_script("try { var btn = document.querySelector(\"a[data-shoutbox-room='#market']\"); if(btn) btn.click(); } catch(e) {}")
+                driver.execute_script("var btn = document.querySelector('a[data-shoutbox-room=\"#market\"]'); if(btn) btn.click();")
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
-        except: pass
+        except Exception as e: 
+            print(f"MKP Click Error {target_name}: {e}")
         
         time.sleep(2)
         update_monitor(driver, "🚀 Injecting JS Payload...", target_name)
@@ -423,7 +431,9 @@ def procesar_comandos(driver):
     return False
 
 def run_bot_logic():
-    time.sleep(5); driver = None
+    time.sleep(5)
+    notificar_telegram("🤖 <b>Bot Actualizado...</b>")
+    driver = None
     while True:
         try:
             if driver is None: driver = init_driver()
@@ -451,7 +461,7 @@ def run_bot_logic():
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     if exito: 
-                        notificar_telegram(f"✅ <b>{target_name}</b>: Sent.")
+                        notificar_telegram(f"✅ <b>{target_name}</b>: Sent.\n<code>{log}</code>")
                     else: 
                         update_monitor(driver, f"❌ {log}", target_name)
                         notificar_telegram(f"❌ <b>{target_name}</b>: Failed.\n<code>{log}</code>")
