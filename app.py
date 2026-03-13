@@ -5,6 +5,7 @@ import threading
 import os
 import sys
 import json
+import zipfile
 import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -23,6 +24,13 @@ TELEGRAM_CHAT_ID = "-5172904911"
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
+
+VOIDED_PROXY = {
+    "host": "191.96.254.138",
+    "port": 6185,
+    "user": "virusnto",
+    "password": "44489347asd"
+}
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
@@ -113,12 +121,17 @@ TARGETS = {
             "btn_send": "#sendMessageButton" 
         },
         "cookies": [
-            {"name": "sid", "value": "e1a4b4ed91d70fc65b72c1e6593a3b4b", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1773261699", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "mI9mVzw1vz1egnq6T27oR2SDc8nKgCTd", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "mybb[lastvisit]", "value": "1773185856", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "mybbuser", "value": "155_4nU0HMQWpYNek2yeaHEYB4YyVTUzqjZg9v5dKZ2CmBE7mvxK72", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax"}
+            {"name": "sid", "value": "f26b460e1df17793fdfa9f44def6bb6f", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1773371442$o28$g1$t1773371479$j23$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1807931479},
+            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1799512109},
+            {"name": "mybb[lastactive]", "value": "1773261699", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1804797701},
+            {"name": "_ga_2KR39NV3MC", "value": "GS2.1.s1746575857$o9$g0$t1746575884$j0$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1781135884},
+            {"name": "_ga", "value": "GA1.1.1307112234.1745775577", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1807931479},
+            {"name": "_ga_67071HEX29", "value": "GS2.1.s1773371442$o45$g1$t1773371479$j23$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1807931479},
+            {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1773371441$o45$g1$t1773371478$j23$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1807931478},
+            {"name": "my2fa_token", "value": "mI9mVzw1vz1egnq6T27oR2SDc8nKgCTd", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1807821701},
+            {"name": "mybb[lastvisit]", "value": "1773185856", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1804797664},
+            {"name": "mybbuser", "value": "155_4nU0HMQWpYNek2yeaHEYB4YyVTUzqjZg9v5dKZ2CmBE7mvxK72", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1799512109}
         ]
     },
     "Cracked": {
@@ -167,7 +180,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V62 - Anti-Cloudflare</title>
+    <title>Bot V64 - Final Production Build</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -288,6 +301,14 @@ def update_monitor(driver, status, target=None):
         try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
         except: pass
 
+def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
+    manifest_json = """{"version": "1.0.0", "manifest_version": 2, "name": "Chrome Proxy", "permissions": ["proxy", "tabs", "unlimitedStorage", "storage", "<all_urls>", "webRequest", "webRequestBlocking"], "background": {"scripts": ["background.js"]}, "minimum_chrome_version":"22.0.0"}"""
+    background_js = f"""var config = {{mode: "fixed_servers", rules: {{singleProxy: {{scheme: "http", host: "{proxy_host}", port: parseInt({proxy_port})}}, bypassList: ["localhost"]}}}}; chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}}); function callbackFn(details) {{return {{authCredentials: {{username: "{proxy_username}", password: "{proxy_password}"}}}};}} chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);"""
+    plugin_file = 'proxy_auth_plugin.zip'
+    with zipfile.ZipFile(plugin_file, 'w') as zp:
+        zp.writestr("manifest.json", manifest_json); zp.writestr("background.js", background_js)
+    return os.path.abspath(plugin_file)
+
 def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
@@ -302,7 +323,7 @@ def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
-def init_driver():
+def init_driver(target_name):
     options = Options()
     options.binary_location = "/usr/bin/chromium"
     options.add_argument("--headless")
@@ -316,7 +337,21 @@ def init_driver():
     options.add_experimental_option('useAutomationExtension', False)
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     
+    if target_name == "Voided":
+        plugin_file = create_proxy_auth_extension(VOIDED_PROXY["host"], VOIDED_PROXY["port"], VOIDED_PROXY["user"], VOIDED_PROXY["password"])
+        options.add_extension(plugin_file)
+        
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+
+def get_driver(target_name, current_driver, current_env):
+    env_needed = "Voided" if target_name == "Voided" else "Direct"
+    if current_driver is None or current_env != env_needed:
+        if current_driver:
+            try: current_driver.quit()
+            except: pass
+        current_driver = init_driver(target_name)
+        current_env = env_needed
+    return current_driver, current_env
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
     config = TARGETS[target_name]
@@ -453,17 +488,26 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V62 (Anti-CF)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V64</b>")
     driver = None
+    current_env = None
+    
     while True:
         try:
-            if driver is None: driver = init_driver()
             mensaje = next(mensajes_rotativos); start_cycle_time = time.time()
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
             for target_name in ["Patched", "Voided", "Cracked"]:
-                if procesar_comandos(driver): continue
+                
+                while BOT_STATE["cmd_queue"]:
+                    cmd = BOT_STATE["cmd_queue"][0]
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    driver, current_env = get_driver(tgt, driver, current_env)
+                    procesar_comandos(driver)
+                
+                driver, current_env = get_driver(target_name, driver, current_env)
+                
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Loading...", target_name)
                 driver.delete_all_cookies()
@@ -475,7 +519,11 @@ def run_bot_logic():
                     start_hold = time.time()
                     while time.time() - start_hold < 60:
                         update_monitor(driver, "🛡️ CF DETECTED - USE PANEL BUTTON", target_name)
-                        if procesar_comandos(driver): break
+                        while BOT_STATE["cmd_queue"]:
+                            cmd = BOT_STATE["cmd_queue"][0]
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            driver, current_env = get_driver(tgt, driver, current_env)
+                            procesar_comandos(driver)
                         time.sleep(2)
                     time.sleep(5)
                 
@@ -483,7 +531,11 @@ def run_bot_logic():
                     start_hold = time.time()
                     while time.time() - start_hold < 600:
                         update_monitor(driver, "🔐 2FA WAITING...", target_name)
-                        if procesar_comandos(driver): break
+                        while BOT_STATE["cmd_queue"]:
+                            cmd = BOT_STATE["cmd_queue"][0]
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            driver, current_env = get_driver(tgt, driver, current_env)
+                            procesar_comandos(driver)
                         time.sleep(2)
                 
                 if config["login_check"] in driver.page_source:
@@ -508,11 +560,15 @@ def run_bot_logic():
             
             st = time.time()
             while time.time() - st < actual_sleep:
-                if procesar_comandos(driver): break
+                while BOT_STATE["cmd_queue"]:
+                    cmd = BOT_STATE["cmd_queue"][0]
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    driver, current_env = get_driver(tgt, driver, current_env)
+                    procesar_comandos(driver)
                 time.sleep(10)
         except Exception as e:
             update_monitor(driver, f"🔥 Error: {e}", "System")
-            if driver: driver.quit(); driver = None
+            if driver: driver.quit(); driver = None; current_env = None
             time.sleep(30)
 
 if __name__ == '__main__': 
