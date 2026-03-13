@@ -167,7 +167,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V61 - Render Deployment</title>
+    <title>Bot V62 - Anti-Cloudflare</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -224,7 +224,8 @@ HTML_PANEL = """
         </div>
         <div class="box">
             <h3>⚡ System</h3>
-            <form action="/cmd" method="post"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refresh</button></form>
+            <form action="/cmd" method="post"><input type="hidden" name="action" value="click_cloudflare"><button type="submit" style="background:#800">🖱️ CF CLICK</button></form>
+            <form action="/cmd" method="post" style="margin-top:5px;"><input type="hidden" name="action" value="refresh"><button type="submit">🔄 Refresh</button></form>
         </div>
     </div>
 </body>
@@ -309,7 +310,12 @@ def init_driver():
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
+    
+    options.add_argument("--disable-blink-features=AutomationControlled")
+    options.add_experimental_option("excludeSwitches", ["enable-automation"])
+    options.add_experimental_option('useAutomationExtension', False)
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
@@ -420,6 +426,25 @@ def procesar_comandos(driver):
                 time.sleep(8); guardar_cookies(driver, "Cracked")
             except: pass
             return True
+        elif act == "click_cloudflare":
+            update_monitor(driver, "🖱️ Clicking CF...", BOT_STATE["current_target"])
+            try:
+                iframes = driver.find_elements(By.TAG_NAME, "iframe")
+                for iframe in iframes:
+                    if "cloudflare" in iframe.get_attribute("src").lower() or "turnstile" in iframe.get_attribute("src").lower():
+                        driver.switch_to.frame(iframe)
+                        try:
+                            cb = WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, "input[type='checkbox'], .mark")))
+                            ActionChains(driver).move_to_element(cb).click().perform()
+                        except: pass
+                        driver.switch_to.default_content()
+                        break
+                time.sleep(5)
+                update_monitor(driver, "👀 Checking CF Bypass...", BOT_STATE["current_target"])
+            except Exception as e:
+                driver.switch_to.default_content()
+                print(f"CF Error: {e}")
+            return True
         elif act == "manual":
             tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies(); driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
             time.sleep(5); ejecutar_accion_foro(driver, tgt, cmd["msg"]); return True
@@ -428,7 +453,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running Final V61</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V62 (Anti-CF)</b>")
     driver = None
     while True:
         try:
@@ -445,6 +470,14 @@ def run_bot_logic():
                 if target_name == "Cracked": driver.get(config["url"]); time.sleep(5)
                 driver.get(config["url"] + "404_c"); inyectar_cookies(driver, target_name); driver.get(config["url"])
                 time.sleep(5)
+                
+                if "Just a moment..." in driver.page_source or "cf-turnstile" in driver.page_source or "Verify you are human" in driver.page_source:
+                    start_hold = time.time()
+                    while time.time() - start_hold < 60:
+                        update_monitor(driver, "🛡️ CF DETECTED - USE PANEL BUTTON", target_name)
+                        if procesar_comandos(driver): break
+                        time.sleep(2)
+                    time.sleep(5)
                 
                 if target_name == "Cracked" and "Two-Factor Authentication" in driver.page_source:
                     start_hold = time.time()
@@ -464,7 +497,7 @@ def run_bot_logic():
                     if hacer_bump: procesar_bumps(driver, target_name); driver.get(config["url"]); time.sleep(3)
                 else: 
                     update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
-                    notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed.")
+                    notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed (Check Panel).")
             
             if hacer_bump: BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
             elapsed = time.time() - start_cycle_time
