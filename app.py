@@ -75,7 +75,7 @@ TARGETS = {
         "url": "https://patched.to/",
         "login_check": "VirusNTO",
         "selectors": {
-            "btn_marketplace": "#patched-chat ul.chat-channels > li:nth-child(3) > button",
+            "btn_marketplace": "ul.chat-channels button",
             "input_box": ".chat-form-input-editable", 
             "btn_send": ".chat-form-controls-send" 
         },
@@ -134,7 +134,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V65 - Patched Strict</title>
+    <title>Bot V67 - Patched DOM Safe</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -292,9 +292,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         try:
             if target_name == "Patched":
                 clicked = driver.execute_script("""
-                    var btns = document.querySelectorAll('button');
+                    var btns = document.querySelectorAll('ul.chat-channels button');
                     for(var i=0; i<btns.length; i++){
-                        if(btns[i].textContent.trim() === 'Marketplace'){
+                        if(btns[i].textContent.indexOf('Marketplace') !== -1){
                             btns[i].click(); 
                             return true;
                         }
@@ -302,7 +302,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     return false;
                 """)
                 if not clicked:
-                    raise Exception("Boton Marketplace no encontrado. Cancelando para no postear en General.")
+                    raise Exception("CRITICO: Boton Marketplace no encontrado. Abortando para no publicar en General.")
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
         except Exception as e: 
@@ -401,7 +401,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V65 (Patched Strict)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V67 (Patched DOM Safe)</b>")
     driver = None
     
     while True:
