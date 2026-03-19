@@ -99,14 +99,18 @@ TARGETS = {
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
         "cookies": [
+            {"name": "__ddg5_", "value": "FNDwY9VEsK4HYvjr", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773955018},
             {"name": "mybb[lastactive]", "value": "1745775239", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
-            {"name": "sid", "value": "8bceade43ca6667440587aebab3ac607", "domain": ".cracked.sh", "path": "/", "secure": True},
-            {"name": "__ddg2_", "value": "PDSKdZjtUVZzTD1j", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1797206102},
+            {"name": "sid", "value": "9c669bb739dc4bf767ccfffce7ca0253", "domain": ".cracked.sh", "path": "/", "secure": True},
+            {"name": "__ddg2_", "value": "hST9AfTgq90voAQ0", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1805480240},
+            {"name": "__ddgmark_", "value": "pobOGftpAbJXCJjv", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1774030639},
             {"name": "loginattempts", "value": "1", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
+            {"name": "__ddg3", "value": "xKuW40cbpo2ZZ6BA", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1774030646},
             {"name": "__ddg1_", "value": "AtklYML1bca3KjWfSYf2", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1777138968},
-            {"name": "__ddg10_", "value": "1770756065", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
-            {"name": "__ddg8_", "value": "gsWFlwdcDuJyukuN", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
-            {"name": "__ddg9_", "value": "131.221.0.8", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1772128838},
+            {"name": "ddg_last_challenge", "value": "1773944244084", "domain": ".cracked.sh", "path": "/", "secure": False},
+            {"name": "__ddg10_", "value": "1773944286", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
+            {"name": "__ddg8_", "value": "PJBZkYAwRJGYsanj", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
+            {"name": "__ddg9_", "value": "181.29.129.233", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
             {"name": "__ddgid_", "value": "g8pJPShpedruTKy5", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1792171181},
             {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1801807325},
             {"name": "mybb[lastvisit]", "value": "1745722043", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777310565},
@@ -134,7 +138,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V67 - Patched DOM Safe</title>
+    <title>Bot V68 - Patched Blindaje Active</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -302,7 +306,22 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     return false;
                 """)
                 if not clicked:
-                    raise Exception("CRITICO: Boton Marketplace no encontrado. Abortando para no publicar en General.")
+                    raise Exception("CRITICO: Boton Marketplace no encontrado. Abortando.")
+                
+                time.sleep(2)
+                
+                is_active = driver.execute_script("""
+                    var btns = document.querySelectorAll('ul.chat-channels button');
+                    for(var i=0; i<btns.length; i++){
+                        if(btns[i].textContent.indexOf('Marketplace') !== -1){
+                            return btns[i].classList.contains('active');
+                        }
+                    }
+                    return false;
+                """)
+                if not is_active:
+                    raise Exception("CRITICO: El boton Marketplace no tiene la clase 'active'. Abortando.")
+                    
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
         except Exception as e: 
@@ -401,7 +420,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V67 (Patched DOM Safe)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V68 (Patched Blindaje Active)</b>")
     driver = None
     
     while True:
