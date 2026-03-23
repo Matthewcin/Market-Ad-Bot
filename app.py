@@ -138,7 +138,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V68 - Patched Blindaje Active</title>
+    <title>Bot V70 - Patched Absolute Shield</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -295,32 +295,37 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         update_monitor(driver, "🖱️ Targeting Marketplace...", target_name)
         try:
             if target_name == "Patched":
-                clicked = driver.execute_script("""
-                    var btns = document.querySelectorAll('ul.chat-channels button');
-                    for(var i=0; i<btns.length; i++){
-                        if(btns[i].textContent.indexOf('Marketplace') !== -1){
-                            btns[i].click(); 
+                market_active = False
+                for _ in range(10):
+                    clicked = driver.execute_script("""
+                        var btns = document.querySelectorAll('ul.chat-channels button');
+                        for(var i=0; i<btns.length; i++){
+                            if(btns[i].textContent.indexOf('Marketplace') !== -1){
+                                btns[i].click(); 
+                                return true;
+                            }
+                        }
+                        return false;
+                    """)
+                    if not clicked:
+                        raise Exception("CRITICO: Boton Marketplace no encontrado.")
+                    
+                    time.sleep(2)
+                    
+                    is_active = driver.execute_script("""
+                        var activeBtn = document.querySelector('ul.chat-channels button.active');
+                        if(activeBtn && activeBtn.textContent.indexOf('Marketplace') !== -1){
                             return true;
                         }
-                    }
-                    return false;
-                """)
-                if not clicked:
-                    raise Exception("CRITICO: Boton Marketplace no encontrado. Abortando.")
-                
-                time.sleep(2)
-                
-                is_active = driver.execute_script("""
-                    var btns = document.querySelectorAll('ul.chat-channels button');
-                    for(var i=0; i<btns.length; i++){
-                        if(btns[i].textContent.indexOf('Marketplace') !== -1){
-                            return btns[i].classList.contains('active');
-                        }
-                    }
-                    return false;
-                """)
-                if not is_active:
-                    raise Exception("CRITICO: El boton Marketplace no tiene la clase 'active'. Abortando.")
+                        return false;
+                    """)
+                    
+                    if is_active:
+                        market_active = True
+                        break
+                        
+                if not market_active:
+                    raise Exception("CRITICO: El boton Marketplace no logro estar 'active' tras varios intentos. Abortando.")
                     
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
@@ -334,6 +339,10 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         if target_name == "Patched":
             script = """
                 try {
+                    var activeBtn = document.querySelector('ul.chat-channels button.active');
+                    if(!activeBtn || activeBtn.textContent.indexOf('Marketplace') === -1){
+                        return false; 
+                    }
                     var chatBox = document.querySelector('.chat-form-input-editable');
                     if(chatBox) {
                         chatBox.focus();
@@ -348,7 +357,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 } catch(e) { return false; }
             """
             res = driver.execute_script(script, msg_clean)
-            if not res: raise Exception("Chatbox not found on Patched")
+            if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
             
         elif target_name == "Cracked":
             try:
@@ -420,7 +429,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V68 (Patched Blindaje Active)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V70 (Patched Absolute Shield)</b>")
     driver = None
     
     while True:
