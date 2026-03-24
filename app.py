@@ -53,20 +53,20 @@ BUMP_LISTS = {
         "https://patched.to/showthread.php?tid=259559&action=bump"
     ],
     "Cracked": [
-        "https://cracked.sh/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/Thread-E-Bank-Patagonia-API-W-C",
-        "https://cracked.sh/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1693270&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=2019478&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=2017278&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1946493&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1969062&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1996007&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1800467&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=1800482&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.sh/mod.php?tid=2020108&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd"
+        "https://cracked.ax/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/Thread-E-Bank-Patagonia-API-W-C",
+        "https://cracked.ax/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1693270&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=2019478&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=2017278&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1946493&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1969062&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1996007&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1800467&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=1800482&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/mod.php?tid=2020108&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd"
     ]
 }
 
@@ -89,7 +89,7 @@ TARGETS = {
         ]
     },
     "Cracked": {
-        "url": "https://cracked.sh/",
+        "url": "https://cracked.ax/",
         "login_check": "shoutbox", 
         "selectors": {
             "btn_marketplace": "#shoutbox > div.shoutbox_header > ul > li:nth-child(2)", 
@@ -99,22 +99,15 @@ TARGETS = {
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
         "cookies": [
-            {"name": "__ddg5_", "value": "FNDwY9VEsK4HYvjr", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773955018},
-            {"name": "mybb[lastactive]", "value": "1745775239", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
-            {"name": "sid", "value": "9c669bb739dc4bf767ccfffce7ca0253", "domain": ".cracked.sh", "path": "/", "secure": True},
-            {"name": "__ddg2_", "value": "hST9AfTgq90voAQ0", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1805480240},
-            {"name": "__ddgmark_", "value": "pobOGftpAbJXCJjv", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1774030639},
-            {"name": "loginattempts", "value": "1", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777311240},
-            {"name": "__ddg3", "value": "xKuW40cbpo2ZZ6BA", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1774030646},
-            {"name": "__ddg1_", "value": "AtklYML1bca3KjWfSYf2", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1777138968},
-            {"name": "ddg_last_challenge", "value": "1773944244084", "domain": ".cracked.sh", "path": "/", "secure": False},
-            {"name": "__ddg10_", "value": "1773944286", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
-            {"name": "__ddg8_", "value": "PJBZkYAwRJGYsanj", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
-            {"name": "__ddg9_", "value": "181.29.129.233", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1773945489},
-            {"name": "__ddgid_", "value": "g8pJPShpedruTKy5", "domain": ".cracked.sh", "path": "/", "secure": False, "expiry": 1792171181},
-            {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1801807325},
-            {"name": "mybb[lastvisit]", "value": "1745722043", "domain": ".cracked.sh", "path": "/", "secure": True, "expiry": 1777310565},
-            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.sh", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1777311240}
+            {"name": "mybb[lastactive]", "value": "1774374253", "domain": ".cracked.ax", "path": "/", "secure": True, "expiry": 1805910251},
+            {"name": "sid", "value": "65477e270a29eaed0808433b4c27cf65", "domain": ".cracked.ax", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".cracked.ax", "path": "/", "secure": True, "expiry": 1805910251},
+            {"name": "__ddg1_", "value": "lKniFYDIDTSFbfxi3PMj", "domain": ".cracked.ax", "path": "/", "secure": False, "expiry": 1805910210},
+            {"name": "__ddg10_", "value": "1774374273", "domain": ".cracked.ax", "path": "/", "secure": False, "expiry": 1774381796},
+            {"name": "__ddg8_", "value": "wh3XMvqngfhCBaO3", "domain": ".cracked.ax", "path": "/", "secure": False, "expiry": 1774381796},
+            {"name": "__ddg9_", "value": "181.29.129.233", "domain": ".cracked.ax", "path": "/", "secure": False, "expiry": 1774381796},
+            {"name": "mybb[lastvisit]", "value": "1774374213", "domain": ".cracked.ax", "path": "/", "secure": True, "expiry": 1805910211},
+            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.ax", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1805910251}
         ]
     }
 }
@@ -138,7 +131,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V70 - Patched Absolute Shield</title>
+    <title>Bot V71 - Cracked Update</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -261,7 +254,7 @@ def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
         try:
-            domain = c.get('domain', f".{target_name.lower()}.to" if target_name != "Cracked" else ".cracked.sh")
+            domain = c.get('domain', f".{target_name.lower()}.to" if target_name != "Cracked" else ".cracked.ax")
             cookie = {'name': c['name'], 'value': c['value'], 'domain': domain, 'path': '/', 'secure': c.get('secure', True)}
             if 'expiry' in c: cookie['expiry'] = int(c['expiry'])
             driver.add_cookie(cookie)
@@ -429,7 +422,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V70 (Patched Absolute Shield)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V71 (Cracked .ax)</b>")
     driver = None
     
     while True:
