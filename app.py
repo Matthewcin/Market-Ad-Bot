@@ -5,6 +5,7 @@ import threading
 import os
 import sys
 import json
+import zipfile
 import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -23,6 +24,13 @@ TELEGRAM_CHAT_ID = "-5172904911"
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
+
+VOIDED_PROXY = {
+    "host": "191.96.254.138",
+    "port": 6185,
+    "user": "virusnto",
+    "password": "44489347asd"
+}
 
 LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
@@ -51,6 +59,22 @@ BUMP_LISTS = {
         "https://patched.to/showthread.php?tid=259546&action=bump",
         "https://patched.to/showthread.php?tid=247377&action=bump",
         "https://patched.to/showthread.php?tid=259559&action=bump"
+    ],
+    "Voided": [
+        "https://voided.to/showthread.php?tid=20230&action=bump",
+        "https://voided.to/showthread.php?tid=11359&action=bump",
+        "https://voided.to/showthread.php?tid=541&action=bump",
+        "https://voided.to/showthread.php?tid=21964&action=bump",
+        "https://voided.to/showthread.php?tid=21319&action=bump",
+        "https://voided.to/showthread.php?tid=22060&action=bump",
+        "https://voided.to/showthread.php?tid=16812&action=bump",
+        "https://voided.to/showthread.php?tid=17924&action=bump",
+        "https://voided.to/showthread.php?tid=544&action=bump",
+        "https://voided.to/showthread.php?tid=212&action=bump",
+        "https://voided.to/showthread.php?tid=209&action=bump",
+        "https://voided.to/showthread.php?tid=21770&action=bump",
+        "https://voided.to/showthread.php?tid=21966&action=bump",
+        "https://voided.to/showthread.php?tid=16342&action=bump"
     ],
     "Cracked": [
         "https://cracked.ax/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
@@ -88,6 +112,27 @@ TARGETS = {
             {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     },
+    "Voided": {
+        "url": "https://voided.to/",
+        "login_check": "messageInput",
+        "selectors": {
+            "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
+            "input_box": "#messageInput",
+            "btn_send": "#sendMessageButton" 
+        },
+        "cookies": [
+            {"name": "sid", "value": "c8defc16de9e9c0c17d15fadd754b311", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1774568396$o2$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
+            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106563},
+            {"name": "mybb[lastactive]", "value": "1774570583", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106584},
+            {"name": "_ga", "value": "GA1.1.1388349078.1774570532", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
+            {"name": "_ga_67071HEX29", "value": "GS2.1.s1774568396$o48$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
+            {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1774570531$o1$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
+            {"name": "my2fa_token", "value": "grCgT8QmPnl9bYaFVvRTIE4ErRRMZ7GN", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1809130585},
+            {"name": "mybb[lastvisit]", "value": "1774570529", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106530},
+            {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1806106563}
+        ]
+    },
     "Cracked": {
         "url": "https://cracked.ax/",
         "login_check": "shoutbox", 
@@ -115,7 +160,7 @@ TARGETS = {
 BOT_STATE = { 
     "status": "Initializing...", 
     "current_target": "None", 
-    "cookies_frescas": { "Patched": [], "Cracked": [] }, 
+    "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
     "cmd_queue": [], 
     "waking_up": False, 
     "next_bump": 0, 
@@ -131,7 +176,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V71 - Cracked Update</title>
+    <title>Bot V72 - Full Stack Return</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -162,6 +207,7 @@ HTML_PANEL = """
         <h3>👁️ SPYGLASS VIEW</h3>
         <div style="display:flex; gap:5px;">
             <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
+            <form action="/peek/Voided" method="post" style="flex:1"><button style="background:#004">VOIDED</button></form>
             <form action="/peek/Cracked" method="post" style="flex:1"><button style="background:#004">CRACKED</button></form>
         </div>
     </div>
@@ -178,6 +224,7 @@ HTML_PANEL = """
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; margin-bottom:5px;">
                     <option value="Patched">Patched</option>
+                    <option value="Voided">Voided</option>
                     <option value="Cracked">Cracked</option>
                 </select>
                 <input type="text" name="msg" placeholder="Msg..." style="width:90%; padding:5px;">
@@ -250,11 +297,20 @@ def update_monitor(driver, status, target=None):
         try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
         except: pass
 
+def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
+    manifest_json = """{"version": "1.0.0", "manifest_version": 2, "name": "Chrome Proxy", "permissions": ["proxy", "tabs", "unlimitedStorage", "storage", "<all_urls>", "webRequest", "webRequestBlocking"], "background": {"scripts": ["background.js"]}, "minimum_chrome_version":"22.0.0"}"""
+    background_js = f"""var config = {{mode: "fixed_servers", rules: {{singleProxy: {{scheme: "http", host: "{proxy_host}", port: parseInt({proxy_port})}}, bypassList: ["localhost"]}}}}; chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}}); function callbackFn(details) {{return {{authCredentials: {{username: "{proxy_username}", password: "{proxy_password}"}}}};}} chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);"""
+    plugin_file = 'proxy_auth_plugin.zip'
+    with zipfile.ZipFile(plugin_file, 'w') as zp:
+        zp.writestr("manifest.json", manifest_json); zp.writestr("background.js", background_js)
+    return os.path.abspath(plugin_file)
+
 def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
         try:
             domain = c.get('domain', f".{target_name.lower()}.to" if target_name != "Cracked" else ".cracked.ax")
+            if target_name == "Voided": domain = ".voided.to"
             cookie = {'name': c['name'], 'value': c['value'], 'domain': domain, 'path': '/', 'secure': c.get('secure', True)}
             if 'expiry' in c: cookie['expiry'] = int(c['expiry'])
             driver.add_cookie(cookie)
@@ -264,7 +320,7 @@ def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
-def init_driver():
+def init_driver(target_name="Direct"):
     options = Options()
     options.binary_location = "/usr/bin/chromium"
     options.add_argument("--headless")
@@ -277,8 +333,22 @@ def init_driver():
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option('useAutomationExtension', False)
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    
+    if target_name == "Voided":
+        plugin_file = create_proxy_auth_extension(VOIDED_PROXY["host"], VOIDED_PROXY["port"], VOIDED_PROXY["user"], VOIDED_PROXY["password"])
+        options.add_extension(plugin_file)
         
     return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+
+def get_driver(target_name, current_driver, current_env):
+    env_needed = "Voided" if target_name == "Voided" else "Direct"
+    if current_driver is None or current_env != env_needed:
+        if current_driver:
+            try: current_driver.quit()
+            except: pass
+        current_driver = init_driver(target_name)
+        current_env = env_needed
+    return current_driver, current_env
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
     config = TARGETS[target_name]
@@ -320,6 +390,8 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 if not market_active:
                     raise Exception("CRITICO: El boton Marketplace no logro estar 'active' tras varios intentos. Abortando.")
                     
+            elif target_name == "Voided":
+                driver.execute_script("var btn = document.querySelector('a[data-shoutbox-room=\"#market\"]'); if(btn) btn.click();")
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
         except Exception as e: 
@@ -351,6 +423,26 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
             """
             res = driver.execute_script(script, msg_clean)
             if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
+            
+        elif target_name == "Voided":
+            script = """
+                try {
+                    let chatBox = document.getElementById('messageInput');
+                    if(chatBox) {
+                        let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+                        nativeInputValueSetter.call(chatBox, arguments[0]);
+                        chatBox.dispatchEvent(new Event('input', { bubbles: true }));
+                        setTimeout(function() {
+                            let btn = document.getElementById('sendMessageButton');
+                            if(btn) btn.click();
+                        }, 500);
+                        return true;
+                    }
+                    return false;
+                } catch(e) { return false; }
+            """
+            res = driver.execute_script(script, msg_clean)
+            if not res: raise Exception("Chatbox not found on Voided")
             
         elif target_name == "Cracked":
             try:
@@ -422,22 +514,25 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V71 (Cracked .ax)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V72 (Full Stack Return)</b>")
     driver = None
+    current_env = None
     
     while True:
         try:
-            if driver is None:
-                driver = init_driver()
-            
             mensaje = next(mensajes_rotativos); start_cycle_time = time.time()
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            for target_name in ["Patched", "Cracked"]:
+            for target_name in ["Patched", "Voided", "Cracked"]:
                 
                 while BOT_STATE["cmd_queue"]:
+                    cmd = BOT_STATE["cmd_queue"][0]
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
+                
+                driver, current_env = get_driver(target_name, driver, current_env)
                 
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Loading...", target_name)
@@ -451,6 +546,9 @@ def run_bot_logic():
                     while time.time() - start_hold < 60:
                         update_monitor(driver, "🛡️ CF DETECTED - USE PANEL BUTTON", target_name)
                         while BOT_STATE["cmd_queue"]:
+                            cmd = BOT_STATE["cmd_queue"][0]
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
                     time.sleep(5)
@@ -460,6 +558,9 @@ def run_bot_logic():
                     while time.time() - start_hold < 600:
                         update_monitor(driver, "🔐 2FA WAITING...", target_name)
                         while BOT_STATE["cmd_queue"]:
+                            cmd = BOT_STATE["cmd_queue"][0]
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
                 
@@ -486,11 +587,14 @@ def run_bot_logic():
             st = time.time()
             while time.time() - st < actual_sleep:
                 while BOT_STATE["cmd_queue"]:
+                    cmd = BOT_STATE["cmd_queue"][0]
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
                 time.sleep(10)
         except Exception as e:
             update_monitor(driver, f"🔥 Error: {e}", "System")
-            if driver: driver.quit(); driver = None
+            if driver: driver.quit(); driver = None; current_env = None
             time.sleep(30)
 
 if __name__ == '__main__': 
