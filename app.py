@@ -36,7 +36,8 @@ LISTA_MENSAJES = [
     "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
     "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud",
-    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/myConfigCloud",
+    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/MateoDev",
+    "🌐 **ELITE PROXY SOLUTIONS ➤** All Proxy Types Under One Roof! | Residential, Mobile & Datacenter | **Use code 20OFF for 20% OFF** ➜ https://coreproxy.io/"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
@@ -77,6 +78,7 @@ BUMP_LISTS = {
     ],
     "Cracked": [
         "https://cracked.ax/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
+        "https://cracked.ax/Thread-E-Bank-Patagonia-API-W-C",
         "https://cracked.ax/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
@@ -119,16 +121,17 @@ TARGETS = {
             "btn_send": "#sendMessageButton" 
         },
         "cookies": [
-            {"name": "sid", "value": "c8defc16de9e9c0c17d15fadd754b311", "domain": ".voided.to", "path": "/", "secure": True},
-            {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1774568396$o2$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
-            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106563},
-            {"name": "mybb[lastactive]", "value": "1774570583", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106584},
-            {"name": "_ga", "value": "GA1.1.1388349078.1774570532", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
-            {"name": "_ga_67071HEX29", "value": "GS2.1.s1774568396$o48$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
-            {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1774570531$o1$g1$t1774570808$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809130809},
-            {"name": "my2fa_token", "value": "grCgT8QmPnl9bYaFVvRTIE4ErRRMZ7GN", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1809130585},
-            {"name": "mybb[lastvisit]", "value": "1774570529", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106530},
-            {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1806106563}
+            {"name": "cf_clearance", "value": "PEGA_AQUI_EL_VALOR_DE_LA_COOKIE", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "e6583177368ae36bff37c81fce127693", "domain": ".voided.to", "path": "/", "secure": True},
+            {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1774568396$o2$g1$t1774568711$j15$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809128711},
+            {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806104661},
+            {"name": "mybb[lastactive]", "value": "1774568699", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806104699},
+            {"name": "_ga", "value": "GA1.1.2002079800.1774568488", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809128711},
+            {"name": "_ga_67071HEX29", "value": "GS2.1.s1774568396$o48$g1$t1774568711$j15$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809128711},
+            {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1774568488$o1$g1$t1774568710$j59$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1809128710},
+            {"name": "my2fa_token", "value": "ZW4CaoYvwbMTiIfwBUfwkstitfIbbuhN", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1809128699},
+            {"name": "mybb[lastvisit]", "value": "1774568485", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806104485},
+            {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1806104661}
         ]
     },
     "Cracked": {
@@ -174,7 +177,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V72 - Full Stack Return</title>
+    <title>Bot V74 - Stealth Engine</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -321,7 +324,7 @@ def guardar_cookies(driver, target_name):
 def init_driver(target_name="Direct"):
     options = Options()
     options.binary_location = "/usr/bin/chromium"
-    options.add_argument("--headless")
+    options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--disable-gpu")
@@ -336,7 +339,13 @@ def init_driver(target_name="Direct"):
         plugin_file = create_proxy_auth_extension(VOIDED_PROXY["host"], VOIDED_PROXY["port"], VOIDED_PROXY["user"], VOIDED_PROXY["password"])
         options.add_extension(plugin_file)
         
-    return webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+    driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+    
+    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
+        "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
+    })
+    
+    return driver
 
 def get_driver(target_name, current_driver, current_env):
     env_needed = "Voided" if target_name == "Voided" else "Direct"
@@ -512,7 +521,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V72 (Full Stack Return)</b>")
+    notificar_telegram("🤖 <b>Bot Updated... Running V74 (Stealth Engine)</b>")
     driver = None
     current_env = None
     
