@@ -77,7 +77,6 @@ BUMP_LISTS = {
     ],
     "Cracked": [
         "https://cracked.ax/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.ax/Thread-E-Bank-Patagonia-API-W-C",
         "https://cracked.ax/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
