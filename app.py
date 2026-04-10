@@ -104,11 +104,11 @@ TARGETS = {
             "btn_send": ".chat-form-controls-send" 
         },
         "cookies": [
-            {"name": "mybb[lastvisit]", "value": "1770496207", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "sid", "value": "18d15519b8811ec9d04cfa718d65a117", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1775700312", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "668b10d100219f5aae6867a93515c342", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "lfTSfhxWS8hcTMenmUnSgfwvzctjGqgJ", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "rcWRkxDGx0rFMsRy8rTriRuKm0BpWCP9", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     },
