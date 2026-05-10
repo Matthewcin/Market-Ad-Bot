@@ -33,8 +33,8 @@ VOIDED_PROXY = {
 }
 
 LISTA_MENSAJES = [
-    "🚀 **ONLY $75 USD – LIMITED TIME ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
-    "🔥🦠 $30 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
+    "🚀 **ONLY $100 USD ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud",
+    "🔥🦠 $50 USD LIFETIME! ➤ 140+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud",
     "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/myConfigCloud"
 ]
@@ -103,11 +103,11 @@ TARGETS = {
             "btn_send": ".chat-form-controls-send" 
         },
         "cookies": [
-            {"name": "mybb[lastvisit]", "value": "1773092932", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1775700312", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "sid", "value": "668b10d100219f5aae6867a93515c342", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1775700312", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1778371677", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "578e2ab1a89d710f7faf74b83f979dfc", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "rcWRkxDGx0rFMsRy8rTriRuKm0BpWCP9", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "o92GVNC0Jq9RP3OMNTOgzsUL6o2rQ03w", "domain": ".patched.to", "path": "/", "secure": True},
             {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     },
