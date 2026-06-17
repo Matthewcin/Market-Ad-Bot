@@ -60,6 +60,7 @@ BUMP_LISTS = {
         "https://patched.to/showthread.php?tid=259559&action=bump"
     ],
     "Voided": [
+        "https://voided.to/showthread.php?tid=33544&action=bump",
         "https://voided.to/showthread.php?tid=20230&action=bump",
         "https://voided.to/showthread.php?tid=11359&action=bump",
         "https://voided.to/showthread.php?tid=541&action=bump",
@@ -76,8 +77,8 @@ BUMP_LISTS = {
         "https://voided.to/showthread.php?tid=16342&action=bump"
     ],
     "Cracked": [
+        "https://cracked.st/mod.php?tid=2111907&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
-        "https://cracked.ax/Thread-E-Bank-Patagonia-API-W-C",
         "https://cracked.ax/mod.php?tid=1952059&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2012279&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.ax/mod.php?tid=2022263&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
