@@ -104,12 +104,11 @@ TARGETS = {
             "btn_send": ".chat-form-controls-send" 
         },
         "cookies": [
-    {"name": "mybb[lastvisit]", "value": "1778371677", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[lastactive]", "value": "1781036273", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "cf_clearance", "value": "eGCajUxqYF8VemiveCJqvxxYeb8SUlBe2fcnDBa0_bw-1782155583-1.2.1.1-Ngm0ANJSNprp5c4zGnbyYbtP0u3h8pWbJiDdK3taEpCXtmyTHqNL0Mb3liltD7rtABbwHHs3Qhe2uZDmH.Vsmou0twq3u9OoxBxWTYNKnS5O2llyI.8bH1y7.YA7Y.1.9O9nT80EMLXzrinxgHYhNRfH.Tze2bdOSFaerr6KsHij6c8JKQvz3U1q1pYHkPNBG2cfBWlAajGK1GFKJZ8hTVoFPlhZkPMzA0S88E0t8okOTIpJay7Ri0SB43WEO4FiERf47xAIqrTknTVrSabeM2Dy2VGf6.J1qpjinVVlC.aNckjBdahBAcMcf1MOdhP_sYUCOPyTISQaGRYIRZeBljQjT4Zcjl33MniwcjBNVjH23ZENQQCIYhCh0rYplBz0cgym2lN1bjOmmkcb.58shy8qgERlPIWFMZOkzr3og6dhCClDQhpLuLVUQBqFa5v4", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "no_restriction"},
-    {"name": "sid", "value": "129d101708698bdf8c163089bb109e7f", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastvisit]", "value": "1781036273", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastactive]", "value": "1783633720", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "sid", "value": "e5f4eb031ca23c0b1c9388090a359c5a", "domain": ".patched.to", "path": "/", "secure": True},
     {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "my2fa_token", "value": "Zm2TlWunszNH5cEjnESDJdtavLxAVXSF", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "my2fa_token", "value": "ailJL1jUMICJ8HpkRXwvGmQAiIIkPswM", "domain": ".patched.to", "path": "/", "secure": True},
     {"name": "mybb[announcements]", "value": "0", "domain": ".patched.to", "path": "/", "secure": True},
     {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
 ]
