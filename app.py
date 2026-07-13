@@ -19,8 +19,8 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-TELEGRAM_BOT_TOKEN = "8512201629:AAFYKnKttqURljq28VB3yjrdpK4HwFsSf2I" 
-TELEGRAM_CHAT_ID = "-5172904911" 
+TELEGRAM_BOT_TOKEN = "8945166358:AAGPxsDSH98fiefBWeKYYY5fmjUhZR5gnMM" 
+TELEGRAM_CHAT_ID = "8945166358" 
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
