@@ -20,7 +20,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 TELEGRAM_BOT_TOKEN = "8945166358:AAGPxsDSH98fiefBWeKYYY5fmjUhZR5gnMM" 
-TELEGRAM_CHAT_ID = "8945166358" 
+TELEGRAM_CHAT_ID = "-5444646574" 
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
