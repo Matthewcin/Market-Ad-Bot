@@ -122,17 +122,17 @@ TARGETS = {
             "btn_send": "#sendMessageButton" 
         },
         "cookies": [
-    {"name": "sid", "value": "4e782857c2160e6201c50f01bb8ebffe", "domain": ".voided.to", "path": "/", "secure": True},
-    {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1782688135$o13$g0$t1782688135$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1817248135},
-    {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1806106562},
-    {"name": "mybb[lastactive]", "value": "1781669928", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1813205931},
-    {"name": "_ga", "value": "GA1.1.1388349078.1774570532", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1817248135},
-    {"name": "_ga_67071HEX29", "value": "GS2.1.s1782688135$o59$g0$t1782688135$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1817248135},
-    {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1782688100$o13$g0$t1782688100$j60$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1817248100},
-    {"name": "my2fa_token", "value": "GeYbUOBW7xG8jTWTuuWVe9GK4rSWXzIf", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1816229931},
-    {"name": "mybb[lastvisit]", "value": "1778081001", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1813205864},
-    {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1806106562}
-]
+    {"name": "sid", "value": "97f1f4680bfdebdf3aedfc51fd4f0ae1", "domain": ".voided.to", "path": "/", "secure": True},
+    {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1784167260$o2$g1$t1784167948$j50$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
+    {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703853},
+    {"name": "mybb[lastactive]", "value": "1784167944", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703945},
+    {"name": "_ga", "value": "GA1.1.1913399668.1784167822", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
+    {"name": "_ga_67071HEX29", "value": "GS2.1.s1784167260$o2$g1$t1784167948$j50$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
+    {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1784167821$o1$g1$t1784167947$j51$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727947},
+    {"name": "my2fa_token", "value": "63oSq5sPoX6hsdkcTww6AcmTejLiqqrC", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1818727945},
+    {"name": "mybb[lastvisit]", "value": "1784167820", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703820},
+    {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1815703853}
+  ]
     },
     "Cracked": {
         "url": "https://cracked.st/",
