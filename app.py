@@ -35,7 +35,7 @@ VOIDED_PROXY = {
 LISTA_MENSAJES = [
     "🚀 **ONLY $100 USD ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud2",
     "🔥🦠 $50 USD LIFETIME! ➤ 160+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
-    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 155+ auto-updated configs** https://t.me/myConfigCloud2",
+    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 160+ auto-updated configs** https://t.me/myConfigCloud2",
     "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/myConfigCloud2"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
