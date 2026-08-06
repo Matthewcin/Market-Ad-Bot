@@ -37,6 +37,7 @@ LISTA_MENSAJES = [
     "🔥🦠 $50 USD LIFETIME! ➤ 160+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 160+ auto-updated configs** https://t.me/myConfigCloud2",
     "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/myConfigCloud2"
+    "🛡️ **PROTECT YOUR CONFIGS ➤** OB1, OB2 & SilverBullet | **BonkScript is your ultimate solution to prevent stealing and leaking** 🔥 **➜** https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
