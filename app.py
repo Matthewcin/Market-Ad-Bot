@@ -150,10 +150,10 @@ TARGETS = {
         {"name": "mybb[lastactive]", "value": "1779055718", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
         {"name": "sid", "value": "5f6fb5fff0f644835e799a30ff237092", "domain": ".cracked.st", "path": "/", "secure": True},
         {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
-        {"name": "__ddg1_", "value": "KwCh2AP8ktULivCKO8pS", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1809980003},
-        {"name": "__ddg10_", "value": "1788201642", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
-        {"name": "__ddg8_", "value": "VWZgOuc4rmbYZ9XJ", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
-        {"name": "__ddg9_", "value": "186.152.170.221", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
+        {"name": "__ddg1_", "value": "KwCh2AP8ktULivCKO8pS", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1809980003},
+        {"name": "__ddg10_", "value": "1788201642", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
+        {"name": "__ddg8_", "value": "VWZgOuc4rmbYZ9XJ", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
+        {"name": "__ddg9_", "value": "186.152.170.221", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
         {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1816228802},
         {"name": "mybb[lastvisit]", "value": "1778444017", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591566},
         {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1810591721}
@@ -378,7 +378,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                                 return True;
                             }
                         }
-                        return false;
+                        return False;
                     """)
                     if not clicked:
                         raise Exception("CRITICO: Boton Marketplace no encontrado.")
@@ -390,7 +390,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                         if(activeBtn && activeBtn.textContent.indexOf('Marketplace') !== -1){
                             return True;
                         }
-                        return false;
+                        return False;
                     """)
                     
                     if is_active:
@@ -416,20 +416,20 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 try {
                     var activeBtn = document.querySelector('ul.chat-channels button.active');
                     if(!activeBtn || activeBtn.textContent.indexOf('Marketplace') === -1){
-                        return false; 
+                        return False; 
                     }
                     var chatBox = document.querySelector('.chat-form-input-editable');
                     if(chatBox) {
                         chatBox.focus();
-                        document.execCommand('insertText', false, arguments[0]);
+                        document.execCommand('insertText', False, arguments[0]);
                         setTimeout(function() {
                             var sendBtn = document.querySelector('.chat-form-controls-send');
                             if(sendBtn) sendBtn.click();
                         }, 500);
                         return True;
                     }
-                    return false;
-                } catch(e) { return false; }
+                    return False;
+                } catch(e) { return False; }
             """
             res = driver.execute_script(script, msg_clean)
             if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
@@ -448,8 +448,8 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                         }, 500);
                         return True;
                     }
-                    return false;
-                } catch(e) { return false; }
+                    return False;
+                } catch(e) { return False; }
             """
             res = driver.execute_script(script, msg_clean)
             if not res: raise Exception("Chatbox not found on Voided")
