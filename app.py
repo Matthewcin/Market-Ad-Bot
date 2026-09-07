@@ -147,16 +147,16 @@ TARGETS = {
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
     "cookies": [
-        {"name": "mybb[lastactive]", "value": "1779055718", "domain": ".cracked.st", "path": "/", "secure": true, "expiry": 1810591721},
-        {"name": "sid", "value": "5f6fb5fff0f644835e799a30ff237092", "domain": ".cracked.st", "path": "/", "secure": true},
-        {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": true, "expiry": 1810591721},
+        {"name": "mybb[lastactive]", "value": "1779055718", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
+        {"name": "sid", "value": "5f6fb5fff0f644835e799a30ff237092", "domain": ".cracked.st", "path": "/", "secure": True},
+        {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
         {"name": "__ddg1_", "value": "KwCh2AP8ktULivCKO8pS", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1809980003},
         {"name": "__ddg10_", "value": "1788201642", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
         {"name": "__ddg8_", "value": "VWZgOuc4rmbYZ9XJ", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
         {"name": "__ddg9_", "value": "186.152.170.221", "domain": ".cracked.st", "path": "/", "secure": false, "expiry": 1788244544},
-        {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": true, "expiry": 1816228802},
-        {"name": "mybb[lastvisit]", "value": "1778444017", "domain": ".cracked.st", "path": "/", "secure": true, "expiry": 1810591566},
-        {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": true, "sameSite": "Lax", "expiry": 1810591721}
+        {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1816228802},
+        {"name": "mybb[lastvisit]", "value": "1778444017", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591566},
+        {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1810591721}
     ]
     }
 }
@@ -375,7 +375,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                         for(var i=0; i<btns.length; i++){
                             if(btns[i].textContent.indexOf('Marketplace') !== -1){
                                 btns[i].click(); 
-                                return true;
+                                return True;
                             }
                         }
                         return false;
@@ -388,7 +388,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     is_active = driver.execute_script("""
                         var activeBtn = document.querySelector('ul.chat-channels button.active');
                         if(activeBtn && activeBtn.textContent.indexOf('Marketplace') !== -1){
-                            return true;
+                            return True;
                         }
                         return false;
                     """)
@@ -426,7 +426,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                             var sendBtn = document.querySelector('.chat-form-controls-send');
                             if(sendBtn) sendBtn.click();
                         }, 500);
-                        return true;
+                        return True;
                     }
                     return false;
                 } catch(e) { return false; }
@@ -441,12 +441,12 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     if(chatBox) {
                         let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
                         nativeInputValueSetter.call(chatBox, arguments[0]);
-                        chatBox.dispatchEvent(new Event('input', { bubbles: true }));
+                        chatBox.dispatchEvent(new Event('input', { bubbles: True }));
                         setTimeout(function() {
                             let btn = document.getElementById('sendMessageButton');
                             if(btn) btn.click();
                         }, 500);
-                        return true;
+                        return True;
                     }
                     return false;
                 } catch(e) { return false; }
