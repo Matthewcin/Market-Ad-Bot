@@ -116,7 +116,7 @@ TARGETS = {
 }
 
 BOT_STATE = { 
-    "status": "Initializing...", 
+    "status": "Initializing Engine...", 
     "current_target": "None", 
     "cookies_frescas": { "Patched": [], "Cracked": [] }, 
     "cmd_queue": [], 
@@ -134,7 +134,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot V74 - Stealth Engine</title>
+    <title>Bot V75 - Stealth Engine</title>
     <meta http-equiv="refresh" content="8">
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
@@ -293,6 +293,7 @@ def init_driver(target_name="Direct"):
     options.add_argument("--disable-features=Translate")
     options.add_argument("--disable-default-apps")
     options.add_argument("--mute-audio")
+    options.add_argument("--disable-infobars")
     
     options.add_argument("--disable-blink-features=AutomationControlled")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
@@ -483,8 +484,8 @@ def procesar_comandos(driver):
     return False
 
 def run_bot_logic():
-    time.sleep(5)
-    notificar_telegram("🤖 <b>Bot Updated... Running V74 (Stealth Engine)</b>")
+    time.sleep(20)
+    notificar_telegram("🤖 <b>Bot Updated... Running V75 (Stealth Engine)</b>")
     driver = None
     current_env = None
     
