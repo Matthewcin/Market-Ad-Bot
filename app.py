@@ -5,7 +5,8 @@ import threading
 import os
 import sys
 import json
-import zipfile
+import subprocess
+import platform
 import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -18,6 +19,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from webdriver_manager.chrome import ChromeDriverManager
 
 TELEGRAM_BOT_TOKEN = "8945166358:AAGPxsDSH98fiefBWeKYYY5fmjUhZR5gnMM" 
 TELEGRAM_CHAT_ID = "-5444646574" 
@@ -25,20 +27,10 @@ TELEGRAM_CHAT_ID = "-5444646574"
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
 
-VOIDED_PROXY = {
-    "host": "g1.proxy.sb",
-    "port": 8080,
-    "user": "PMwoIoxVFILAzRH-country-ar-type-mobile-sid-FC58D7FB5-filter-medium",
-    "password": "mTSs7E6HFvkyP"
-}
-
 LISTA_MENSAJES = [
-    #"🚀 **ONLY $100 USD ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/whois_tyler",
     "🔥🦠 $50 USD LIFETIME! ➤ 165+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
-    #"🚀 OPENBULLET 2 CLOUD ACCESS ➤ 165+ Working Configs updated 24/7 | Request your custom targets directly | Lifetime Access 🔥 ➜ https://t.me/myConfigCloud2",
     "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 160+ auto-updated configs** https://t.me/myConfigCloud2",
-    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/whois_tyler",
-    #"🛡️ **PROTECT YOUR CONFIGS ➤** OB1, OB2 & SilverBullet | **BonkScript is your ultimate solution to prevent stealing and leaking** 🔥 **➜** https://t.me/whois_tyler"
+    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
@@ -60,23 +52,6 @@ BUMP_LISTS = {
         "https://patched.to/showthread.php?tid=259546&action=bump",
         "https://patched.to/showthread.php?tid=247377&action=bump",
         "https://patched.to/showthread.php?tid=259559&action=bump"
-    ],
-    "Voided": [
-        "https://voided.to/showthread.php?tid=33544&action=bump",
-        "https://voided.to/showthread.php?tid=20230&action=bump",
-        "https://voided.to/showthread.php?tid=11359&action=bump",
-        "https://voided.to/showthread.php?tid=541&action=bump",
-        "https://voided.to/showthread.php?tid=21964&action=bump",
-        "https://voided.to/showthread.php?tid=21319&action=bump",
-        "https://voided.to/showthread.php?tid=22060&action=bump",
-        "https://voided.to/showthread.php?tid=16812&action=bump",
-        "https://voided.to/showthread.php?tid=17924&action=bump",
-        "https://voided.to/showthread.php?tid=544&action=bump",
-        "https://voided.to/showthread.php?tid=212&action=bump",
-        "https://voided.to/showthread.php?tid=209&action=bump",
-        "https://voided.to/showthread.php?tid=21770&action=bump",
-        "https://voided.to/showthread.php?tid=21966&action=bump",
-        "https://voided.to/showthread.php?tid=16342&action=bump"
     ],
     "Cracked": [
         "https://cracked.st/mod.php?tid=2111907&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
@@ -106,35 +81,14 @@ TARGETS = {
             "btn_send": ".chat-form-controls-send" 
         },
         "cookies": [
-    {"name": "mybb[lastvisit]", "value": "1783633720", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[lastactive]", "value": "1788144826", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "sid", "value": "7a957b580cb8dc285eaacf9964823180", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "my2fa_token", "value": "WFJMNZ0bMg0JJBurQft8c59hybaTOGIG", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[announcements]", "value": "0", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
-]
-    },
-    "Voided": {
-        "url": "https://voided.to/",
-        "login_check": "messageInput",
-        "selectors": {
-            "btn_marketplace": "#shoutbox > div.body > div.tab-container > a:nth-child(2)",
-            "input_box": "#messageInput",
-            "btn_send": "#sendMessageButton" 
-        },
-        "cookies": [
-    {"name": "sid", "value": "97f1f4680bfdebdf3aedfc51fd4f0ae1", "domain": ".voided.to", "path": "/", "secure": True},
-    {"name": "_ga_9LQJ188TZ4", "value": "GS2.1.s1784167260$o2$g1$t1784167948$j50$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
-    {"name": "loginattempts", "value": "1", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703853},
-    {"name": "mybb[lastactive]", "value": "1784167944", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703945},
-    {"name": "_ga", "value": "GA1.1.1913399668.1784167822", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
-    {"name": "_ga_67071HEX29", "value": "GS2.1.s1784167260$o2$g1$t1784167948$j50$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727948},
-    {"name": "_ga_LZC54FKDFM", "value": "GS2.1.s1784167821$o1$g1$t1784167947$j51$l0$h0", "domain": ".voided.to", "path": "/", "secure": False, "expiry": 1818727947},
-    {"name": "my2fa_token", "value": "63oSq5sPoX6hsdkcTww6AcmTejLiqqrC", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1818727945},
-    {"name": "mybb[lastvisit]", "value": "1784167820", "domain": ".voided.to", "path": "/", "secure": True, "expiry": 1815703820},
-    {"name": "mybbuser", "value": "155_DF1Gmf2mftZOoyfzEE50mTHJ4lCyqtGKc0Lc14WbY9s4iGoog6", "domain": ".voided.to", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1815703853}
-  ]
+            {"name": "mybb[lastvisit]", "value": "1783633720", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1788144826", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "7a957b580cb8dc285eaacf9964823180", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "WFJMNZ0bMg0JJBurQft8c59hybaTOGIG", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[announcements]", "value": "0", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybbuser", "value": "63291d2394170570131a75de105a4911a7ae158af8ebd3ffde51489c92b1dd1b199ed1e5c1d71ea3bccc5df2ba9c0e752193d2d25c880b89addbc58948ec4ef9901e1aea35ea639058f01f0bf9738033a3450d7e16359d05", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
+        ]
     },
     "Cracked": {
         "url": "https://cracked.st/",
@@ -146,25 +100,25 @@ TARGETS = {
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
-    "cookies": [
-        {"name": "mybb[lastactive]", "value": "1779055718", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
-        {"name": "sid", "value": "5f6fb5fff0f644835e799a30ff237092", "domain": ".cracked.st", "path": "/", "secure": True},
-        {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
-        {"name": "__ddg1_", "value": "KwCh2AP8ktULivCKO8pS", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1809980003},
-        {"name": "__ddg10_", "value": "1788201642", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
-        {"name": "__ddg8_", "value": "VWZgOuc4rmbYZ9XJ", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
-        {"name": "__ddg9_", "value": "186.152.170.221", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
-        {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1816228802},
-        {"name": "mybb[lastvisit]", "value": "1778444017", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591566},
-        {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1810591721}
-    ]
+        "cookies": [
+            {"name": "mybb[lastactive]", "value": "1779055718", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
+            {"name": "sid", "value": "5f6fb5fff0f644835e799a30ff237092", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591721},
+            {"name": "__ddg1_", "value": "KwCh2AP8ktULivCKO8pS", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1809980003},
+            {"name": "__ddg10_", "value": "1788201642", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
+            {"name": "__ddg8_", "value": "VWZgOuc4rmbYZ9XJ", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
+            {"name": "__ddg9_", "value": "186.152.170.221", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1788244544},
+            {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1816228802},
+            {"name": "mybb[lastvisit]", "value": "1778444017", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1810591566},
+            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1810591721}
+        ]
     }
 }
 
 BOT_STATE = { 
     "status": "Initializing...", 
     "current_target": "None", 
-    "cookies_frescas": { "Patched": [], "Voided": [], "Cracked": [] }, 
+    "cookies_frescas": { "Patched": [], "Cracked": [] }, 
     "cmd_queue": [], 
     "waking_up": False, 
     "next_bump": 0, 
@@ -211,7 +165,6 @@ HTML_PANEL = """
         <h3>👁️ SPYGLASS VIEW</h3>
         <div style="display:flex; gap:5px;">
             <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
-            <form action="/peek/Voided" method="post" style="flex:1"><button style="background:#004">VOIDED</button></form>
             <form action="/peek/Cracked" method="post" style="flex:1"><button style="background:#004">CRACKED</button></form>
         </div>
     </div>
@@ -228,7 +181,6 @@ HTML_PANEL = """
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; margin-bottom:5px;">
                     <option value="Patched">Patched</option>
-                    <option value="Voided">Voided</option>
                     <option value="Cracked">Cracked</option>
                 </select>
                 <input type="text" name="msg" placeholder="Msg..." style="width:90%; padding:5px;">
@@ -290,9 +242,9 @@ def notificar_telegram(msg):
     try: 
         res = requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"}, timeout=10)
         if res.status_code != 200:
-            print(f"Telegram API Error: {res.status_code} - {res.text}", flush=True)
-    except Exception as e: 
-        print(f"Telegram Connection Error: {e}", flush=True)
+            pass
+    except Exception: 
+        pass
 
 def update_monitor(driver, status, target=None):
     BOT_STATE["status"] = status
@@ -301,20 +253,11 @@ def update_monitor(driver, status, target=None):
         try: BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
         except: pass
 
-def create_proxy_auth_extension(proxy_host, proxy_port, proxy_username, proxy_password):
-    manifest_json = """{"version": "1.0.0", "manifest_version": 2, "name": "Chrome Proxy", "permissions": ["proxy", "tabs", "unlimitedStorage", "storage", "<all_urls>", "webRequest", "webRequestBlocking"], "background": {"scripts": ["background.js"]}, "minimum_chrome_version":"22.0.0"}"""
-    background_js = f"""var config = {{mode: "fixed_servers", rules: {{singleProxy: {{scheme: "http", host: "{proxy_host}", port: parseInt({proxy_port})}}, bypassList: ["localhost"]}}}}; chrome.proxy.settings.set({{value: config, scope: "regular"}}, function() {{}}); function callbackFn(details) {{return {{authCredentials: {{username: "{proxy_username}", password: "{proxy_password}"}}}};}} chrome.webRequest.onAuthRequired.addListener(callbackFn, {{urls: ["<all_urls>"]}}, ['blocking']);"""
-    plugin_file = 'proxy_auth_plugin.zip'
-    with zipfile.ZipFile(plugin_file, 'w') as zp:
-        zp.writestr("manifest.json", manifest_json); zp.writestr("background.js", background_js)
-    return os.path.abspath(plugin_file)
-
 def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
         try:
-            domain = c.get('domain', f".{target_name.lower()}.to" if target_name != "Cracked" else ".cracked.ax")
-            if target_name == "Voided": domain = ".voided.to"
+            domain = c.get('domain', f".{target_name.lower()}.to" if target_name != "Cracked" else ".cracked.st")
             cookie = {'name': c['name'], 'value': c['value'], 'domain': domain, 'path': '/', 'secure': c.get('secure', True)}
             if 'expiry' in c: cookie['expiry'] = int(c['expiry'])
             driver.add_cookie(cookie)
@@ -324,25 +267,48 @@ def guardar_cookies(driver, target_name):
     c = driver.get_cookies()
     if c: BOT_STATE["cookies_frescas"][target_name] = c
 
+def matar_procesos_chrome():
+    try:
+        if platform.system() == "Windows":
+            subprocess.run(["taskkill", "/F", "/IM", "chrome.exe", "/T"], capture_output=True, shell=True)
+            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe", "/T"], capture_output=True, shell=True)
+        else:
+            subprocess.run(["pkill", "-f", "chrome"], capture_output=True)
+            subprocess.run(["pkill", "-f", "chromedriver"], capture_output=True)
+            subprocess.run(["pkill", "-f", "chromium"], capture_output=True)
+        time.sleep(2)
+    except: pass
+
 def init_driver(target_name="Direct"):
+    matar_procesos_chrome()
     options = Options()
-    options.binary_location = "/usr/bin/chromium"
-    options.add_argument("--headless=new")
+    
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
+    
+    options.add_argument("--disable-extensions")
+    options.add_argument("--disable-software-rasterizer")
+    options.add_argument("--disable-features=Translate")
+    options.add_argument("--disable-default-apps")
+    options.add_argument("--mute-audio")
     
     options.add_argument("--disable-blink-features=AutomationControlled")
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option('useAutomationExtension', False)
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
     
-    if target_name == "Voided":
-        plugin_file = create_proxy_auth_extension(VOIDED_PROXY["host"], VOIDED_PROXY["port"], VOIDED_PROXY["user"], VOIDED_PROXY["password"])
-        options.add_extension(plugin_file)
-        
-    driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+    if platform.system() != "Windows":
+        options.add_argument("--headless=new")
+        options.binary_location = "/usr/bin/chromium"
+        service = Service("/usr/bin/chromedriver")
+        driver = webdriver.Chrome(service=service, options=options)
+    else:
+        service = Service(ChromeDriverManager().install())
+        driver = webdriver.Chrome(service=service, options=options)
+    
+    driver.set_page_load_timeout(60)
     
     driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
         "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
@@ -351,13 +317,9 @@ def init_driver(target_name="Direct"):
     return driver
 
 def get_driver(target_name, current_driver, current_env):
-    env_needed = "Voided" if target_name == "Voided" else "Direct"
-    if current_driver is None or current_env != env_needed:
-        if current_driver:
-            try: current_driver.quit()
-            except: pass
+    if current_driver is None:
         current_driver = init_driver(target_name)
-        current_env = env_needed
+        current_env = "Direct"
     return current_driver, current_env
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
@@ -375,10 +337,10 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                         for(var i=0; i<btns.length; i++){
                             if(btns[i].textContent.indexOf('Marketplace') !== -1){
                                 btns[i].click(); 
-                                return True;
+                                return true;
                             }
                         }
-                        return False;
+                        return false;
                     """)
                     if not clicked:
                         raise Exception("CRITICO: Boton Marketplace no encontrado.")
@@ -388,9 +350,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     is_active = driver.execute_script("""
                         var activeBtn = document.querySelector('ul.chat-channels button.active');
                         if(activeBtn && activeBtn.textContent.indexOf('Marketplace') !== -1){
-                            return True;
+                            return true;
                         }
-                        return False;
+                        return false;
                     """)
                     
                     if is_active:
@@ -400,12 +362,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 if not market_active:
                     raise Exception("CRITICO: El boton Marketplace no logro estar 'active' tras varios intentos. Abortando.")
                     
-            elif target_name == "Voided":
-                driver.execute_script("var btn = document.querySelector('a[data-shoutbox-room=\"#market\"]'); if(btn) btn.click();")
             elif target_name == "Cracked":
                 WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
         except Exception as e: 
-            print(f"MKP Click Error {target_name}: {e}")
             raise Exception(str(e))
         
         time.sleep(3)
@@ -416,43 +375,23 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 try {
                     var activeBtn = document.querySelector('ul.chat-channels button.active');
                     if(!activeBtn || activeBtn.textContent.indexOf('Marketplace') === -1){
-                        return False; 
+                        return false; 
                     }
                     var chatBox = document.querySelector('.chat-form-input-editable');
                     if(chatBox) {
                         chatBox.focus();
-                        document.execCommand('insertText', False, arguments[0]);
+                        document.execCommand('insertText', false, arguments[0]);
                         setTimeout(function() {
                             var sendBtn = document.querySelector('.chat-form-controls-send');
                             if(sendBtn) sendBtn.click();
                         }, 500);
-                        return True;
+                        return true;
                     }
-                    return False;
-                } catch(e) { return False; }
+                    return false;
+                } catch(e) { return false; }
             """
             res = driver.execute_script(script, msg_clean)
             if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
-            
-        elif target_name == "Voided":
-            script = """
-                try {
-                    let chatBox = document.getElementById('messageInput');
-                    if(chatBox) {
-                        let nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-                        nativeInputValueSetter.call(chatBox, arguments[0]);
-                        chatBox.dispatchEvent(new Event('input', { bubbles: True }));
-                        setTimeout(function() {
-                            let btn = document.getElementById('sendMessageButton');
-                            if(btn) btn.click();
-                        }, 500);
-                        return True;
-                    }
-                    return False;
-                } catch(e) { return False; }
-            """
-            res = driver.execute_script(script, msg_clean)
-            if not res: raise Exception("Chatbox not found on Voided")
             
         elif target_name == "Cracked":
             try:
@@ -477,18 +416,30 @@ def procesar_bumps(driver, target_name):
         notificar_telegram(f"🔄 <b>{target_name}:</b> Bumping {count}...")
         for i, link in enumerate(links):
             try:
-                update_monitor(driver, f"🔄 {i+1}/{count}", target_name); driver.get(link)
+                update_monitor(driver, f"🔄 {i+1}/{count}", target_name)
+                driver.set_page_load_timeout(30)
+                driver.get(link)
                 time.sleep(10 if target_name == "Cracked" else 5)
             except: pass
+        driver.set_page_load_timeout(60)
         notificar_telegram(f"✅ <b>{target_name}:</b> Bumps OK.")
 
 def procesar_comandos(driver):
     if BOT_STATE["cmd_queue"]:
         cmd = BOT_STATE["cmd_queue"].pop(0); act = cmd["action"]
         if act == "peek":
-            tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies()
-            if tgt == "Cracked": driver.get(config["url"]); time.sleep(3)
-            driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
+            tgt = cmd["target"]; config = TARGETS[tgt]
+            try: driver.delete_all_cookies()
+            except: pass
+            if tgt == "Cracked": 
+                try: driver.get(config["url"])
+                except: pass
+                time.sleep(3)
+            try: driver.get(config["url"] + "404")
+            except: pass
+            inyectar_cookies(driver, tgt)
+            try: driver.get(config["url"])
+            except: pass
             update_monitor(driver, f"👀 Viewing {tgt}...", tgt); time.sleep(5); return True
         elif act == "solve_2fa":
             try:
@@ -512,14 +463,23 @@ def procesar_comandos(driver):
                         break
                 time.sleep(5)
                 update_monitor(driver, "👀 Checking CF Bypass...", BOT_STATE["current_target"])
-            except Exception as e:
+            except Exception:
                 driver.switch_to.default_content()
-                print(f"CF Error: {e}")
             return True
         elif act == "manual":
-            tgt = cmd["target"]; config = TARGETS[tgt]; driver.delete_all_cookies(); driver.get(config["url"] + "404"); inyectar_cookies(driver, tgt); driver.get(config["url"])
+            tgt = cmd["target"]; config = TARGETS[tgt]
+            try: driver.delete_all_cookies()
+            except: pass
+            try: driver.get(config["url"] + "404")
+            except: pass
+            inyectar_cookies(driver, tgt)
+            try: driver.get(config["url"])
+            except: pass
             time.sleep(5); ejecutar_accion_foro(driver, tgt, cmd["msg"]); return True
-        elif act == "refresh": driver.refresh(); return True
+        elif act == "refresh": 
+            try: driver.refresh()
+            except: pass
+            return True
     return False
 
 def run_bot_logic():
@@ -534,7 +494,7 @@ def run_bot_logic():
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            for target_name in ["Patched", "Voided", "Cracked"]:
+            for target_name in ["Patched", "Cracked"]:
                 
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
@@ -546,9 +506,23 @@ def run_bot_logic():
                 
                 config = TARGETS[target_name]
                 update_monitor(driver, "🌍 Loading...", target_name)
-                driver.delete_all_cookies()
-                if target_name == "Cracked": driver.get(config["url"]); time.sleep(5)
-                driver.get(config["url"] + "404_c"); inyectar_cookies(driver, target_name); driver.get(config["url"])
+                
+                try: driver.delete_all_cookies()
+                except: pass
+                
+                if target_name == "Cracked": 
+                    try: driver.get(config["url"])
+                    except: pass
+                    time.sleep(5)
+                
+                try: driver.get(config["url"] + "404_c")
+                except: pass
+                
+                inyectar_cookies(driver, target_name)
+                
+                try: driver.get(config["url"])
+                except: pass
+                
                 time.sleep(5)
                 
                 if "Just a moment..." in driver.page_source or "cf-turnstile" in driver.page_source or "Verify you are human" in driver.page_source:
@@ -582,7 +556,11 @@ def run_bot_logic():
                     else: 
                         update_monitor(driver, f"❌ {log}", target_name)
                         notificar_telegram(f"❌ <b>{target_name}</b>: Failed.\n<code>{log}</code>")
-                    if hacer_bump: procesar_bumps(driver, target_name); driver.get(config["url"]); time.sleep(3)
+                    if hacer_bump: 
+                        procesar_bumps(driver, target_name)
+                        try: driver.get(config["url"])
+                        except: pass
+                        time.sleep(3)
                 else: 
                     update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
                     notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed (Check Panel).")
@@ -594,6 +572,13 @@ def run_bot_logic():
             BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
             update_monitor(driver, f"💤 Sleep {actual_sleep/60:.1f}m", "System")
             
+            if driver:
+                try: driver.quit()
+                except: pass
+                driver = None
+                current_env = None
+            matar_procesos_chrome()
+            
             st = time.time()
             while time.time() - st < actual_sleep:
                 while BOT_STATE["cmd_queue"]:
@@ -603,8 +588,12 @@ def run_bot_logic():
                     procesar_comandos(driver)
                 time.sleep(10)
         except Exception as e:
-            update_monitor(driver, f"🔥 Error: {e}", "System")
-            if driver: driver.quit(); driver = None; current_env = None
+            update_monitor(driver, f"🔥 Error: {str(e)}", "System")
+            if driver: 
+                try: driver.quit()
+                except: pass
+                driver = None
+                current_env = None
             time.sleep(30)
 
 if __name__ == '__main__': 
