@@ -21,8 +21,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
-TELEGRAM_BOT_TOKEN = "8945166358:AAEo52DOi1mtGs7PW8VKhwj9yzib3zHkATs" 
-TELEGRAM_CHAT_ID = "-5444646574" 
+TELEGRAM_BOT_TOKEN = "8767532527:AAEcx5b8OaspRKPZYD7Q0O3QG7YgO96oosU" 
+TELEGRAM_CHAT_ID = "6832426042" 
 USE_TELEGRAM = True
 
 TARGET_CYCLE_MINUTES = 31 
