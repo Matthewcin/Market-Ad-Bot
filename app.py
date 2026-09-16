@@ -21,8 +21,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
-TELEGRAM_BOT_TOKEN = "8945166358:AAGPxsDSH98fiefBWeKYYY5fmjUhZR5gnMM" 
+TELEGRAM_BOT_TOKEN = "8945166358:AAEo52DOi1mtGs7PW8VKhwj9yzib3zHkATs" 
 TELEGRAM_CHAT_ID = "-5444646574" 
+USE_TELEGRAM = True
 
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
@@ -239,10 +240,10 @@ def solve_2fa():
 def remove_emojis_linux(text): return "".join(c for c in text if ord(c) < 65536)
 
 def notificar_telegram(msg):
+    if not USE_TELEGRAM:
+        return
     try: 
         res = requests.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data={"chat_id": TELEGRAM_CHAT_ID, "text": msg, "parse_mode": "HTML"}, timeout=10)
-        if res.status_code != 200:
-            pass
     except Exception: 
         pass
 
@@ -414,6 +415,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
 def procesar_bumps(driver, target_name):
     if target_name in BUMP_LISTS:
         links = BUMP_LISTS[target_name]; count = len(links)
+        print(f"🔄 {target_name}: Bumping {count}...")
         notificar_telegram(f"🔄 <b>{target_name}:</b> Bumping {count}...")
         for i, link in enumerate(links):
             try:
@@ -423,6 +425,7 @@ def procesar_bumps(driver, target_name):
                 time.sleep(10 if target_name == "Cracked" else 5)
             except: pass
         driver.set_page_load_timeout(60)
+        print(f"✅ {target_name}: Bumps OK.")
         notificar_telegram(f"✅ <b>{target_name}:</b> Bumps OK.")
 
 def procesar_comandos(driver):
@@ -485,6 +488,7 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(20)
+    print("🤖 Bot Updated... Running V75 (Stealth Engine)")
     notificar_telegram("🤖 <b>Bot Updated... Running V75 (Stealth Engine)</b>")
     driver = None
     current_env = None
@@ -553,9 +557,11 @@ def run_bot_logic():
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
                     if exito: 
+                        print(f"✅ {target_name}: Sent. {log}")
                         notificar_telegram(f"✅ <b>{target_name}</b>: Sent.\n<code>{log}</code>")
                     else: 
                         update_monitor(driver, f"❌ {log}", target_name)
+                        print(f"❌ {target_name}: Failed. {log}")
                         notificar_telegram(f"❌ <b>{target_name}</b>: Failed.\n<code>{log}</code>")
                     if hacer_bump: 
                         procesar_bumps(driver, target_name)
@@ -564,6 +570,7 @@ def run_bot_logic():
                         time.sleep(3)
                 else: 
                     update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
+                    print(f"⚠️ {target_name}: Login Failed (Check Panel).")
                     notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed (Check Panel).")
             
             if hacer_bump: BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
