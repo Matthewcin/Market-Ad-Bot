@@ -396,16 +396,14 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
             if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
             
         elif target_name == "Cracked":
-            try:
-                inp = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["input_box"])))
-                inp.click()
-                inp.clear()
-                for char in msg_clean:
-                    inp.send_keys(char)
-                    time.sleep(0.01)
-                time.sleep(0.5)
-                driver.execute_script('try { var e = jQuery.Event("keypress"); e.which = 13; e.keyCode = 13; $("#message_input").trigger(e); } catch(err) {}')
-            except: pass
+            inp = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["input_box"])))
+            inp.click()
+            inp.clear()
+            for char in msg_clean:
+                inp.send_keys(char)
+                time.sleep(0.01)
+            time.sleep(0.5)
+            inp.send_keys(Keys.RETURN)
             
         time.sleep(3)
         return True, "Payload delivered"
