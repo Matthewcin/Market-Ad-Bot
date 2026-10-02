@@ -11,15 +11,12 @@ import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
+import undetected_chromedriver as uc
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from webdriver_manager.chrome import ChromeDriverManager
 
 TELEGRAM_BOT_TOKEN = "8767532527:AAEcx5b8OaspRKPZYD7Q0O3QG7YgO96oosU" 
 TELEGRAM_CHAT_ID = "6832426042" 
@@ -165,7 +162,6 @@ HTML_PANEL = """
     <div class="box">
         <h3>👁️ SPYGLASS VIEW</h3>
         <div style="display:flex; gap:5px;">
-            <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
             <form action="/peek/Cracked" method="post" style="flex:1"><button style="background:#004">CRACKED</button></form>
         </div>
     </div>
@@ -181,7 +177,6 @@ HTML_PANEL = """
             <h3>📝 Manual Send</h3>
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; margin-bottom:5px;">
-                    <option value="Patched">Patched</option>
                     <option value="Cracked">Cracked</option>
                 </select>
                 <input type="text" name="msg" placeholder="Msg..." style="width:90%; padding:5px;">
@@ -282,7 +277,7 @@ def matar_procesos_chrome():
 
 def init_driver(target_name="Direct"):
     matar_procesos_chrome()
-    options = Options()
+    options = uc.ChromeOptions()
     
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
@@ -296,25 +291,17 @@ def init_driver(target_name="Direct"):
     options.add_argument("--mute-audio")
     options.add_argument("--disable-infobars")
     
-    options.add_argument("--disable-blink-features=AutomationControlled")
-    options.add_experimental_option("excludeSwitches", ["enable-automation"])
-    options.add_experimental_option('useAutomationExtension', False)
-    options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+    options.page_load_strategy = 'eager'
     
     if platform.system() != "Windows":
         options.add_argument("--headless=new")
         options.binary_location = "/usr/bin/chromium"
-        service = Service("/usr/bin/chromedriver")
-        driver = webdriver.Chrome(service=service, options=options)
+        driver = uc.Chrome(options=options, driver_executable_path="/usr/bin/chromedriver")
     else:
-        service = Service(ChromeDriverManager().install())
-        driver = webdriver.Chrome(service=service, options=options)
+        driver = uc.Chrome(options=options)
     
-    driver.set_page_load_timeout(60)
-    
-    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
-        "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"
-    })
+    driver.set_page_load_timeout(30)
+    driver.set_script_timeout(15)
     
     return driver
 
@@ -365,9 +352,9 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                     raise Exception("CRITICO: El boton Marketplace no logro estar 'active' tras varios intentos. Abortando.")
                     
             elif target_name == "Cracked":
-                WebDriverWait(driver, 5).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
+                WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["btn_marketplace"]))).click()
         except Exception as e: 
-            raise Exception(str(e))
+            raise Exception(f"Market click error: {str(e)}")
         
         time.sleep(3)
         update_monitor(driver, "🚀 Injecting JS Payload...", target_name)
@@ -393,17 +380,20 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
                 } catch(e) { return false; }
             """
             res = driver.execute_script(script, msg_clean)
-            if not res: raise Exception("CRITICO: Intento de escritura en sala incorrecta evitado por el candado JS.")
+            if not res: raise Exception("CRITICO: Intento de escritura evitado por candado JS.")
             
         elif target_name == "Cracked":
-            inp = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["input_box"])))
-            inp.click()
-            inp.clear()
-            for char in msg_clean:
-                inp.send_keys(char)
-                time.sleep(0.01)
-            time.sleep(0.5)
-            inp.send_keys(Keys.RETURN)
+            try:
+                inp = WebDriverWait(driver, 10).until(EC.element_to_be_clickable((By.CSS_SELECTOR, config["selectors"]["input_box"])))
+                inp.click()
+                inp.clear()
+                for char in msg_clean:
+                    inp.send_keys(char)
+                    time.sleep(0.01)
+                time.sleep(0.5)
+                inp.send_keys(Keys.RETURN)
+            except Exception as e:
+                raise Exception(f"Input error: {str(e)}")
             
         time.sleep(3)
         return True, "Payload delivered"
@@ -418,11 +408,10 @@ def procesar_bumps(driver, target_name):
         for i, link in enumerate(links):
             try:
                 update_monitor(driver, f"🔄 {i+1}/{count}", target_name)
-                driver.set_page_load_timeout(30)
                 driver.get(link)
-                time.sleep(10 if target_name == "Cracked" else 5)
-            except: pass
-        driver.set_page_load_timeout(60)
+                time.sleep(5)
+            except Exception as e:
+                print(f"Skip link timeout: {e}")
         print(f"✅ {target_name}: Bumps OK.")
         notificar_telegram(f"✅ <b>{target_name}:</b> Bumps OK.")
 
@@ -485,9 +474,9 @@ def procesar_comandos(driver):
     return False
 
 def run_bot_logic():
-    time.sleep(20)
-    print("🤖 Bot Updated... Running V75 (Stealth Engine)")
-    notificar_telegram("🤖 <b>Bot Updated... Running V75 (Stealth Engine)</b>")
+    time.sleep(15)
+    print("🤖 Bot Updated... Running V76 (Anti-Zombie Engine)")
+    notificar_telegram("🤖 <b>Bot Updated... Running V76 (Anti-Zombie Engine)</b>")
     driver = None
     current_env = None
     
@@ -497,11 +486,11 @@ def run_bot_logic():
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            for target_name in ["Patched", "Cracked"]:
+            for target_name in ["Cracked"]:
                 
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
-                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
                     driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
                 
@@ -534,7 +523,7 @@ def run_bot_logic():
                         update_monitor(driver, "🛡️ CF DETECTED - USE PANEL BUTTON", target_name)
                         while BOT_STATE["cmd_queue"]:
                             cmd = BOT_STATE["cmd_queue"][0]
-                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
                             driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
@@ -546,7 +535,7 @@ def run_bot_logic():
                         update_monitor(driver, "🔐 2FA WAITING...", target_name)
                         while BOT_STATE["cmd_queue"]:
                             cmd = BOT_STATE["cmd_queue"][0]
-                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
                             driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
@@ -554,18 +543,28 @@ def run_bot_logic():
                 if config["login_check"] in driver.page_source:
                     guardar_cookies(driver, target_name)
                     exito, log = ejecutar_accion_foro(driver, target_name, mensaje)
+                    
                     if exito: 
                         print(f"✅ {target_name}: Sent. {log}")
                         notificar_telegram(f"✅ <b>{target_name}</b>: Sent.\n<code>{log}</code>")
+                        
+                        if hacer_bump: 
+                            procesar_bumps(driver, target_name)
+                            try: driver.get(config["url"])
+                            except: pass
+                            time.sleep(3)
+                            
                     else: 
                         update_monitor(driver, f"❌ {log}", target_name)
                         print(f"❌ {target_name}: Failed. {log}")
                         notificar_telegram(f"❌ <b>{target_name}</b>: Failed.\n<code>{log}</code>")
-                    if hacer_bump: 
-                        procesar_bumps(driver, target_name)
-                        try: driver.get(config["url"])
-                        except: pass
-                        time.sleep(3)
+                        
+                        if "HTTPConnectionPool" in log or "timeout" in log.lower() or "not found" in log.lower():
+                            if driver:
+                                try: driver.quit()
+                                except: pass
+                                driver = None
+                                current_env = None
                 else: 
                     update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
                     print(f"⚠️ {target_name}: Login Failed (Check Panel).")
@@ -589,7 +588,7 @@ def run_bot_logic():
             while time.time() - st < actual_sleep:
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
-                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Patched"
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
                     driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
                 time.sleep(10)
