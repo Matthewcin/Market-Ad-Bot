@@ -5,8 +5,6 @@ import threading
 import os
 import sys
 import json
-import subprocess
-import platform
 import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
@@ -18,16 +16,27 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
+# ================= CONFIGURACIÓN MAESTRA =================
 TELEGRAM_BOT_TOKEN = "8767532527:AAEcx5b8OaspRKPZYD7Q0O3QG7YgO96oosU" 
 TELEGRAM_CHAT_ID = "6832426042" 
 USE_TELEGRAM = True
 
+ENABLE_PATCHED = False
+ENABLE_CRACKED = True
+# =========================================================
+
 TARGET_CYCLE_MINUTES = 31 
 BUMP_INTERVAL = 86400 
 
+ACTIVE_TARGETS = []
+if ENABLE_PATCHED: ACTIVE_TARGETS.append("Patched")
+if ENABLE_CRACKED: ACTIVE_TARGETS.append("Cracked")
+DEFAULT_TARGET = ACTIVE_TARGETS[0] if ACTIVE_TARGETS else "None"
+
 LISTA_MENSAJES = [
+    "🚀 **ONLY $100 USD ➤** Config Cloud + OpenBullet Guide (113 Pages) | Web & App Configs step-by-step from scratch 🔥 **➜** https://t.me/myConfigCloud2",
     "🔥🦠 $50 USD LIFETIME! ➤ 165+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
-    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 160+ auto-updated configs** https://t.me/myConfigCloud2",
+    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 165+ auto-updated configs** https://t.me/myConfigCloud2",
     "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
@@ -162,7 +171,12 @@ HTML_PANEL = """
     <div class="box">
         <h3>👁️ SPYGLASS VIEW</h3>
         <div style="display:flex; gap:5px;">
+            {% if enable_patched %}
+            <form action="/peek/Patched" method="post" style="flex:1"><button style="background:#004">PATCHED</button></form>
+            {% endif %}
+            {% if enable_cracked %}
             <form action="/peek/Cracked" method="post" style="flex:1"><button style="background:#004">CRACKED</button></form>
+            {% endif %}
         </div>
     </div>
     <div class="box" style="border-color:red;">
@@ -177,7 +191,8 @@ HTML_PANEL = """
             <h3>📝 Manual Send</h3>
             <form action="/manual" method="post">
                 <select name="target" style="width:100%; margin-bottom:5px;">
-                    <option value="Cracked">Cracked</option>
+                    {% if enable_patched %}<option value="Patched">Patched</option>{% endif %}
+                    {% if enable_cracked %}<option value="Cracked">Cracked</option>{% endif %}
                 </select>
                 <input type="text" name="msg" placeholder="Msg..." style="width:90%; padding:5px;">
                 <button type="submit">🚀</button>
@@ -206,7 +221,7 @@ def panel():
         cycle_str = "Working..."
 
     uptime = str(datetime.timedelta(seconds=int(time.time() - BOT_STATE["start_time"])))
-    return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_str, next_cycle=cycle_str, uptime=uptime)
+    return render_template_string(HTML_PANEL, status=BOT_STATE["status"], target=BOT_STATE["current_target"], screenshot=BOT_STATE["screenshot_base64"], bump_time=bump_str, next_cycle=cycle_str, uptime=uptime, enable_patched=ENABLE_PATCHED, enable_cracked=ENABLE_CRACKED)
 
 @app.route('/cmd', methods=['POST'])
 def command():
@@ -265,41 +280,26 @@ def guardar_cookies(driver, target_name):
 
 def matar_procesos_chrome():
     try:
-        if platform.system() == "Windows":
-            subprocess.run(["taskkill", "/F", "/IM", "chrome.exe", "/T"], capture_output=True, shell=True)
-            subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe", "/T"], capture_output=True, shell=True)
-        else:
-            subprocess.run(["pkill", "-f", "chrome"], capture_output=True)
-            subprocess.run(["pkill", "-f", "chromedriver"], capture_output=True)
-            subprocess.run(["pkill", "-f", "chromium"], capture_output=True)
-        time.sleep(2)
+        import subprocess
+        subprocess.run(["taskkill", "/F", "/IM", "chromedriver.exe", "/T"], capture_output=True, shell=True)
+        time.sleep(1)
     except: pass
 
 def init_driver(target_name="Direct"):
     matar_procesos_chrome()
     options = uc.ChromeOptions()
     
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--window-size=1920,1080")
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    profile_path = os.path.join(current_dir, "IsolatedProfile")
+    options.add_argument(f"--user-data-dir={profile_path}")
     
-    options.add_argument("--disable-extensions")
-    options.add_argument("--disable-software-rasterizer")
-    options.add_argument("--disable-features=Translate")
-    options.add_argument("--disable-default-apps")
-    options.add_argument("--mute-audio")
-    options.add_argument("--disable-infobars")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--window-size=1920,1080")
+    options.add_argument("--disable-popup-blocking")
     
     options.page_load_strategy = 'eager'
     
-    if platform.system() != "Windows":
-        options.add_argument("--headless=new")
-        options.binary_location = "/usr/bin/chromium"
-        driver = uc.Chrome(options=options, driver_executable_path="/usr/bin/chromedriver")
-    else:
-        driver = uc.Chrome(options=options)
-    
+    driver = uc.Chrome(options=options, version_main=152)
     driver.set_page_load_timeout(30)
     driver.set_script_timeout(15)
     
@@ -482,15 +482,20 @@ def run_bot_logic():
     
     while True:
         try:
+            if not ACTIVE_TARGETS:
+                print("Todos los foros están deshabilitados. Esperando...")
+                time.sleep(60)
+                continue
+                
             mensaje = next(mensajes_rotativos); start_cycle_time = time.time()
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            for target_name in ["Cracked"]:
+            for target_name in ACTIVE_TARGETS:
                 
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
-                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or DEFAULT_TARGET
                     driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
                 
@@ -523,7 +528,7 @@ def run_bot_logic():
                         update_monitor(driver, "🛡️ CF DETECTED - USE PANEL BUTTON", target_name)
                         while BOT_STATE["cmd_queue"]:
                             cmd = BOT_STATE["cmd_queue"][0]
-                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or DEFAULT_TARGET
                             driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
@@ -535,7 +540,7 @@ def run_bot_logic():
                         update_monitor(driver, "🔐 2FA WAITING...", target_name)
                         while BOT_STATE["cmd_queue"]:
                             cmd = BOT_STATE["cmd_queue"][0]
-                            tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
+                            tgt = cmd.get("target") or BOT_STATE["current_target"] or DEFAULT_TARGET
                             driver, current_env = get_driver(tgt, driver, current_env)
                             procesar_comandos(driver)
                         time.sleep(2)
@@ -588,7 +593,7 @@ def run_bot_logic():
             while time.time() - st < actual_sleep:
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
-                    tgt = cmd.get("target") or BOT_STATE["current_target"] or "Cracked"
+                    tgt = cmd.get("target") or BOT_STATE["current_target"] or DEFAULT_TARGET
                     driver, current_env = get_driver(tgt, driver, current_env)
                     procesar_comandos(driver)
                 time.sleep(10)
