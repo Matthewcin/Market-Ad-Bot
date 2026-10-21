@@ -11,6 +11,9 @@ import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
+enablePatched = False   # Patched OFF -> ahorra recursos en el render
+enableCracked = True    # Cracked ON
+
 import undetected_chromedriver as uc
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -486,7 +489,12 @@ def run_bot_logic():
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            for target_name in ["Cracked"]:
+            # Construir lista de targets según flags
+            targets_activos = []
+            if enablePatched: targets_activos.append("Patched")
+            if enableCracked: targets_activos.append("Cracked")
+
+            for target_name in targets_activos:
                 
                 while BOT_STATE["cmd_queue"]:
                     cmd = BOT_STATE["cmd_queue"][0]
