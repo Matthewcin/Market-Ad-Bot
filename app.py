@@ -11,7 +11,7 @@ import requests
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-enablePatched = False   # Patched OFF -> ahorra recursos en el render
+enablePatched = True   # Patched OFF -> ahorra recursos en el render
 enableCracked = True    # Cracked ON
 
 import undetected_chromedriver as uc
