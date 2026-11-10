@@ -1,5 +1,4 @@
 Flask
 selenium
 requests
-webdriver-manager
 undetected_chromedriver
