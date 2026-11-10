@@ -8,10 +8,11 @@ import json
 import subprocess
 import platform
 import requests
+import gc  # IMPORTANTE: Para forzar limpieza de RAM
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-enablePatched = True   # Patched OFF -> ahorra recursos en el render
+enablePatched = True   # Patched ON
 enableCracked = True    # Cracked ON
 
 import undetected_chromedriver as uc
@@ -285,17 +286,31 @@ def init_driver(target_name="Direct"):
     matar_procesos_chrome()
     options = uc.ChromeOptions()
     
+    # --- OPTIMIZACIONES EXTREMAS DE RAM ---
     options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-dev-shm-usage") # Crucial en Render
     options.add_argument("--disable-gpu")
-    options.add_argument("--window-size=1920,1080")
+    options.add_argument("--window-size=800,600") # Resolución bajada para ahorrar RAM
+    options.add_argument("--blink-settings=imagesEnabled=false") # NO cargar imágenes (Ahorra muchísima RAM)
+    options.add_argument("--js-flags=--max-old-space-size=128") # Limitar RAM de JS a 128MB
     
     options.add_argument("--disable-extensions")
     options.add_argument("--disable-software-rasterizer")
-    options.add_argument("--disable-features=Translate")
+    options.add_argument("--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints")
     options.add_argument("--disable-default-apps")
     options.add_argument("--mute-audio")
     options.add_argument("--disable-infobars")
+    options.add_argument("--disable-background-networking")
+    options.add_argument("--disable-breakpad")
+    options.add_argument("--disable-client-side-phishing-detection")
+    options.add_argument("--disable-component-update")
+    options.add_argument("--disable-hang-monitor")
+    options.add_argument("--disable-popup-blocking")
+    options.add_argument("--disable-prompt-on-repost")
+    options.add_argument("--disable-sync")
+    options.add_argument("--metrics-recording-only")
+    options.add_argument("--no-first-run")
+    options.add_argument("--safebrowsing-disable-auto-update")
     
     options.page_load_strategy = 'eager'
     
@@ -480,7 +495,7 @@ def procesar_comandos(driver):
     return False
 
 def run_bot_logic():
-    time.sleep(15)
+    time.sleep(5) # Reducido de 15 a 5 para que arranque más rápido
     print("🤖 Bot Updated... Running V76 (Anti-Zombie Engine)")
     notificar_telegram("🤖 <b>Bot Updated... Running V76 (Anti-Zombie Engine)</b>")
     driver = None
@@ -492,7 +507,6 @@ def run_bot_logic():
             hacer_bump = (time.time() >= BOT_STATE["next_bump"] and BOT_STATE["next_bump"] > 0)
             if BOT_STATE["next_bump"] == 0: hacer_bump = True
             
-            # Construir lista de targets según flags
             targets_activos = []
             if enablePatched: targets_activos.append("Patched")
             if enableCracked: targets_activos.append("Cracked")
@@ -588,12 +602,15 @@ def run_bot_logic():
             BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
             update_monitor(driver, f"💤 Sleep {actual_sleep/60:.1f}m", "System")
             
+            # --- LIMPIEZA PROFUNDA DE MEMORIA ---
             if driver:
                 try: driver.quit()
                 except: pass
                 driver = None
                 current_env = None
             matar_procesos_chrome()
+            gc.collect() # Forzar liberación de RAM de Python
+            # ------------------------------------
             
             st = time.time()
             while time.time() - st < actual_sleep:
@@ -610,6 +627,8 @@ def run_bot_logic():
                 except: pass
                 driver = None
                 current_env = None
+            matar_procesos_chrome()
+            gc.collect() # Limpiar si hubo crash
             time.sleep(30)
 
 if __name__ == '__main__': 
