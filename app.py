@@ -57,6 +57,7 @@ BUMP_LISTS = {
         "https://patched.to/showthread.php?tid=259559&action=bump"
     ],
     "Cracked": [
+        "https://cracked.st/mod.php?tid=2187575&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.st/mod.php?tid=2185350&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.st/mod.php?tid=2111907&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
         "https://cracked.st/mod.php?tid=1821909&action=bump_thread&my_post_key=222e41810bbc750c218b317ed4cb03fd",
