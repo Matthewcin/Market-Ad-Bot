@@ -31,9 +31,10 @@ BUMP_INTERVAL = 86400
 
 LISTA_MENSAJES = [
     "🔥🦠 $50 USD LIFETIME! ➤ 170+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
-    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 160+ auto-updated configs** https://t.me/myConfigCloud2",
+    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 170+ auto-updated configs** https://t.me/myConfigCloud2",
     "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/whois_tyler",
-    "🍔 **SVB / OB2 ➤ McDonald's LATAM Config [W/C] with TLS! | ⚡ High-End Bypass, Full Capture ➤ Start cracking right now! BUY HERE ➜ https://t.me/whois_tyler"
+    "⚡ **50% OFF E-BOOK ➤** Cracking Guide (from 0 to 100) | **Learn Web & App configs from scratch & start profiting now!** 🔥 **➜** https://t.me/whois_tyler"
+    #"🍔 **SVB / OB2 ➤ McDonald's LATAM Config [W/C] with TLS! | ⚡ High-End Bypass, Full Capture ➤ Start cracking right now! BUY HERE ➜ https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
