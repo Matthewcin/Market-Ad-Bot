@@ -30,11 +30,10 @@ TARGET_CYCLE_MINUTES = 31
 BUMP_INTERVAL = 86400 
 
 LISTA_MENSAJES = [
-    "🔥🦠 $50 USD LIFETIME! ➤ 170+ Auto-Updating Configs for Openbullet & Silverbullet ➤ Accepting Custom Requests - https://t.me/myConfigCloud2",
-    "⚡ **START NOW – PAY LATER ➤** Cracking E-Book + Config Cloud | **Learn Web & App configs from 0, sell your own work, get 170+ auto-updated configs** https://t.me/myConfigCloud2",
-    "🤖 **NEED A CUSTOM TELEGRAM BOT? ➤** Shops, Auto-Reply, Management & Tools | **Python High Quality Coding from Scratch** 🔥 **➜** https://t.me/whois_tyler",
-    "⚡ **50% OFF E-BOOK ➤** Cracking Guide (from 0 to 100) | **Learn Web & App configs from scratch & start profiting now!** 🔥 **➜** https://t.me/whois_tyler"
-    #"🍔 **SVB / OB2 ➤ McDonald's LATAM Config [W/C] with TLS! | ⚡ High-End Bypass, Full Capture ➤ Start cracking right now! BUY HERE ➜ https://t.me/whois_tyler"
+    "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included & get started TODAY! https://t.me/myConfigCloud2",
+    "⚡ WANT TO LEARN CRACKING AND MAKE MONEY? ➤ Get the Complete E-Book + Config Cloud Access | 170+ Auto-Updated Configs & Practical Knowledge ➤ ASK FOR DETAILS! https://t.me/myConfigCloud2",
+    "🤖 GOT AN IDEA FOR A TELEGRAM BOT? ➤ I'll Turn It Into Reality! Custom Shops, Automation, Auto-Reply, Management & More | High-Quality Python Development from Scratch ➤ https://t.me/whois_tyler",
+    "🔥 50% OFF — DON'T MISS THIS! ➤ The Complete Cracking Guide | Learn Web & App Config Development, Understand How It Works & Build Your Own Projects ➤ https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
