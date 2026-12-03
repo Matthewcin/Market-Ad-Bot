@@ -1,4 +1,5 @@
 Flask
 selenium
 requests
-undetected_chromedriver
+undetected-chromedriver
+setuptools
