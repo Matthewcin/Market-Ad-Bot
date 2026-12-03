@@ -8,12 +8,12 @@ import json
 import subprocess
 import platform
 import requests
-import gc  # IMPORTANTE: Para forzar limpieza de RAM
+import gc
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-enablePatched = True   # Patched ON
-enableCracked = True    # Cracked ON
+enablePatched = True
+enableCracked = True
 
 import undetected_chromedriver as uc
 from selenium.webdriver.common.by import By
@@ -27,7 +27,8 @@ TELEGRAM_CHAT_ID = "6832426042"
 USE_TELEGRAM = True
 
 TARGET_CYCLE_MINUTES = 31 
-BUMP_INTERVAL = 86400 
+BUMP_INTERVAL = 86400
+BUMP_STATE_FILE = "last_bump.json"
 
 LISTA_MENSAJES = [
     "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included & get started TODAY! https://t.me/myConfigCloud2",
@@ -121,13 +122,30 @@ TARGETS = {
     }
 }
 
+def cargar_next_bump():
+    try:
+        if os.path.exists(BUMP_STATE_FILE):
+            with open(BUMP_STATE_FILE, "r") as f:
+                data = json.load(f)
+                return float(data.get("next_bump", 0))
+    except Exception:
+        pass
+    return 0
+
+def guardar_next_bump(ts):
+    try:
+        with open(BUMP_STATE_FILE, "w") as f:
+            json.dump({"next_bump": ts}, f)
+    except Exception:
+        pass
+
 BOT_STATE = { 
     "status": "Initializing Engine...", 
     "current_target": "None", 
     "cookies_frescas": { "Patched": [], "Cracked": [] }, 
     "cmd_queue": [], 
     "waking_up": False, 
-    "next_bump": 0, 
+    "next_bump": cargar_next_bump(), 
     "necesita_2fa": False, 
     "start_time": time.time(), 
     "next_cycle_time": 0,
@@ -280,20 +298,19 @@ def matar_procesos_chrome():
             subprocess.run(["pkill", "-f", "chrome"], capture_output=True)
             subprocess.run(["pkill", "-f", "chromedriver"], capture_output=True)
             subprocess.run(["pkill", "-f", "chromium"], capture_output=True)
-        time.sleep(2)
+        time.sleep(1)
     except: pass
 
 def init_driver(target_name="Direct"):
     matar_procesos_chrome()
     options = uc.ChromeOptions()
     
-    # --- OPTIMIZACIONES EXTREMAS DE RAM ---
     options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage") # Crucial en Render
+    options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--disable-gpu")
-    options.add_argument("--window-size=800,600") # Resolución bajada para ahorrar RAM
-    options.add_argument("--blink-settings=imagesEnabled=false") # NO cargar imágenes (Ahorra muchísima RAM)
-    options.add_argument("--js-flags=--max-old-space-size=128") # Limitar RAM de JS a 128MB
+    options.add_argument("--window-size=800,600")
+    options.add_argument("--blink-settings=imagesEnabled=false")
+    options.add_argument("--js-flags=--max-old-space-size=256")
     
     options.add_argument("--disable-extensions")
     options.add_argument("--disable-software-rasterizer")
@@ -302,6 +319,8 @@ def init_driver(target_name="Direct"):
     options.add_argument("--mute-audio")
     options.add_argument("--disable-infobars")
     options.add_argument("--disable-background-networking")
+    options.add_argument("--disable-background-timer-throttling")
+    options.add_argument("--disable-renderer-backgrounding")
     options.add_argument("--disable-breakpad")
     options.add_argument("--disable-client-side-phishing-detection")
     options.add_argument("--disable-component-update")
@@ -322,7 +341,7 @@ def init_driver(target_name="Direct"):
     else:
         driver = uc.Chrome(options=options)
     
-    driver.set_page_load_timeout(30)
+    driver.set_page_load_timeout(20)
     driver.set_script_timeout(15)
     
     return driver
@@ -431,7 +450,7 @@ def procesar_bumps(driver, target_name):
             try:
                 update_monitor(driver, f"🔄 {i+1}/{count}", target_name)
                 driver.get(link)
-                time.sleep(5)
+                time.sleep(3)
             except Exception as e:
                 print(f"Skip link timeout: {e}")
         print(f"✅ {target_name}: Bumps OK.")
@@ -496,7 +515,7 @@ def procesar_comandos(driver):
     return False
 
 def run_bot_logic():
-    time.sleep(5) # Reducido de 15 a 5 para que arranque más rápido
+    time.sleep(5)
     print("🤖 Bot Updated... Running V76 (Anti-Zombie Engine)")
     notificar_telegram("🤖 <b>Bot Updated... Running V76 (Anti-Zombie Engine)</b>")
     driver = None
@@ -596,22 +615,23 @@ def run_bot_logic():
                     print(f"⚠️ {target_name}: Login Failed (Check Panel).")
                     notificar_telegram(f"⚠️ <b>{target_name}</b>: Login Failed (Check Panel).")
             
-            if hacer_bump: BOT_STATE["next_bump"] = time.time() + BUMP_INTERVAL
+            if hacer_bump:
+                next_ts = time.time() + BUMP_INTERVAL
+                BOT_STATE["next_bump"] = next_ts
+                guardar_next_bump(next_ts)
             elapsed = time.time() - start_cycle_time
             actual_sleep = (TARGET_CYCLE_MINUTES * 60) - elapsed
             if actual_sleep < 10: actual_sleep = 10
             BOT_STATE["next_cycle_time"] = time.time() + actual_sleep
             update_monitor(driver, f"💤 Sleep {actual_sleep/60:.1f}m", "System")
             
-            # --- LIMPIEZA PROFUNDA DE MEMORIA ---
             if driver:
                 try: driver.quit()
                 except: pass
                 driver = None
                 current_env = None
             matar_procesos_chrome()
-            gc.collect() # Forzar liberación de RAM de Python
-            # ------------------------------------
+            gc.collect()
             
             st = time.time()
             while time.time() - st < actual_sleep:
@@ -629,7 +649,7 @@ def run_bot_logic():
                 driver = None
                 current_env = None
             matar_procesos_chrome()
-            gc.collect() # Limpiar si hubo crash
+            gc.collect()
             time.sleep(30)
 
 if __name__ == '__main__': 
