@@ -3,3 +3,4 @@ selenium
 requests
 undetected-chromedriver
 setuptools
+psutil
