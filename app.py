@@ -516,8 +516,8 @@ def procesar_comandos(driver):
 
 def run_bot_logic():
     time.sleep(5)
-    print("🤖 Bot Updated... Running V76 (Anti-Zombie Engine)")
-    notificar_telegram("🤖 <b>Bot Updated... Running V76 (Anti-Zombie Engine)</b>")
+    print("🤖 Bot Updated... Running V80 (Anti-Zombie Engine)")
+    notificar_telegram("🤖 <b>Bot Updated... Running V80 (Anti-Zombie Engine)</b>")
     driver = None
     current_env = None
     
