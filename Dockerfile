@@ -1,13 +1,19 @@
 FROM python:3.10-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DEBIAN_FRONTEND=noninteractive \
+    CHROME_BIN=/usr/bin/chromium \
+    CHROMEDRIVER_PATH=/usr/bin/chromedriver
 
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     chromium-driver \
+    fonts-liberation \
+    fonts-noto-color-emoji \
+    tini \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
@@ -18,4 +24,5 @@ COPY . /app/
 
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+# tini recoje zombies de Chromium (CRÍTICO para el watchdog)
+ENTRYPOINT ["/usr/bin/tini", "--", "python", "app.py"]
