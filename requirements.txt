@@ -1,6 +1,4 @@
-Flask
-selenium
-requests
-undetected-chromedriver
-setuptools
-psutil
+flask==3.0.3
+requests==2.32.3
+selenium==4.25.0
+undetected-chromedriver==3.5.5
