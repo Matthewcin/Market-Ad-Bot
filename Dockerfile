@@ -24,5 +24,5 @@ COPY . /app/
 
 EXPOSE 5000
 
-# tini recoje zombies de Chromium (CRÍTICO para el watchdog)
+# tini como PID 1 recoje zombies de Chromium
 ENTRYPOINT ["/usr/bin/tini", "--", "python", "app.py"]
