@@ -112,19 +112,14 @@ TARGETS = {
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
         "cookies": [
-            {"name": "mybb[lastactive]", "value": "1792261762", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "sid", "value": "94f6aed2fc8a26dd1be84f408bb53776", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "__ddg1_", "value": "XiVswnm2N5f60ofC0SRP", "domain": ".cracked.st", "path": "/", "secure": False},
-            {"name": "mybb[threadread]", "value": "a%3A2%3A%7Bi%3A2111907%3Bi%3A1794216994%3Bi%3A2185350%3Bi%3A1794217581%3B%7D", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "mybb[forumread]", "value": "a%3A1%3A%7Bi%3A54%3Bi%3A1794217581%3B%7D", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "__ddg10_", "value": "1794217582", "domain": ".cracked.st", "path": "/", "secure": False},
-            {"name": "__ddg8_", "value": "oDKatper6MwuHVke", "domain": ".cracked.st", "path": "/", "secure": False},
-            {"name": "__ddg9_", "value": "191.85.196.107", "domain": ".cracked.st", "path": "/", "secure": False},
-            {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "mybb[lastvisit]", "value": "1792261689", "domain": ".cracked.st", "path": "/", "secure": True},
-            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax"}
-        ]
+    {"name": "mybb[lastactive]", "value": "1792261762", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797749},
+    {"name": "sid", "value": "3dd92b78d8fd23823df8035489c5b6fb", "domain": ".cracked.st", "path": "/", "secure": True},
+    {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797749},
+    {"name": "__ddg1_", "value": "XiVswnm2N5f60ofC0SRP", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1823797676},
+    {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1829138556},
+    {"name": "mybb[lastvisit]", "value": "1792261689", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797676},
+    {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1823797749}
+]
     }
 }
 
