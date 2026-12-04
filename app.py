@@ -1,9 +1,7 @@
 import time
-import random
 import datetime
 import threading
 import os
-import json
 import subprocess
 import platform
 import gc
@@ -14,7 +12,7 @@ import psutil
 from flask import Flask, request, render_template_string, redirect, url_for
 from itertools import cycle
 
-faulthandler.enable()   # imprime traceback C si Chromium segfaultea
+faulthandler.enable()
 
 enablePatched = True
 enableCracked = True
@@ -112,14 +110,19 @@ TARGETS = {
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
         "cookies": [
-    {"name": "mybb[lastactive]", "value": "1792261762", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797749},
-    {"name": "sid", "value": "3dd92b78d8fd23823df8035489c5b6fb", "domain": ".cracked.st", "path": "/", "secure": True},
-    {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797749},
-    {"name": "__ddg1_", "value": "XiVswnm2N5f60ofC0SRP", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1823797676},
-    {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1829138556},
-    {"name": "mybb[lastvisit]", "value": "1792261689", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1823797676},
-    {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1823797749}
-]
+            {"name": "mybb[lastactive]", "value": "1792261762", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "sid", "value": "94f6aed2fc8a26dd1be84f408bb53776", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "__ddg1_", "value": "XiVswnm2N5f60ofC0SRP", "domain": ".cracked.st", "path": "/", "secure": False},
+            {"name": "mybb[threadread]", "value": "a%3A2%3A%7Bi%3A2111907%3Bi%3A1794216994%3Bi%3A2185350%3Bi%3A1794217581%3B%7D", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "mybb[forumread]", "value": "a%3A1%3A%7Bi%3A54%3Bi%3A1794217581%3B%7D", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "__ddg10_", "value": "1794217582", "domain": ".cracked.st", "path": "/", "secure": False},
+            {"name": "__ddg8_", "value": "oDKatper6MwuHVke", "domain": ".cracked.st", "path": "/", "secure": False},
+            {"name": "__ddg9_", "value": "191.85.196.107", "domain": ".cracked.st", "path": "/", "secure": False},
+            {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "mybb[lastvisit]", "value": "1792261689", "domain": ".cracked.st", "path": "/", "secure": True},
+            {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax"}
+        ]
     }
 }
 
@@ -131,7 +134,10 @@ BOT_STATE = {
     "next_bump": 0,
     "start_time": time.time(),
     "next_cycle_time": 0,
-    "last_heartbeat": time.time()
+    "last_heartbeat": time.time(),
+    "screenshot_base64": None,     # solo se llena al pulsar PEEK
+    "page_source_dump": None,      # solo se llena al pulsar HTML
+    "page_source_url": None
 }
 
 app = Flask(__name__)
@@ -140,7 +146,7 @@ HTML_PANEL = """
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bot Lite V84</title>
+    <title>Bot V85 — Debug</title>
     <style>
         body { font-family: monospace; background: #000; color: #0f0; padding: 10px; }
         .box { border: 1px solid #444; padding: 10px; background: #111; margin-bottom: 10px; }
@@ -149,6 +155,9 @@ HTML_PANEL = """
         .highlight { color: cyan; font-weight: bold; }
         input, select { width: 100%; padding: 6px; margin: 3px 0; box-sizing: border-box; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .monitor { border: 2px solid #0f0; padding: 5px; margin-bottom: 10px; text-align: center; }
+        .monitor img { max-width: 100%; height: 300px; object-fit: contain; }
+        pre { background: #000; color: #0f0; padding: 10px; max-height: 300px; overflow: auto; border: 1px solid #333; font-size: 11px; white-space: pre-wrap; }
     </style>
 </head>
 <body>
@@ -161,6 +170,34 @@ HTML_PANEL = """
         <br>📝 STATUS: {{ status }}
         <br>💾 RAM: <span class="highlight">{{ ram }} MB</span>
     </div>
+
+    <div class="row">
+        <div class="box">
+            <h3>👁️ PEEK</h3>
+            <form action="/peek/Cracked" method="post"><button style="background:#004">📷 CRACKED</button></form>
+            <form action="/peek/Patched" method="post"><button style="background:#004">📷 PATCHED</button></form>
+        </div>
+        <div class="box">
+            <h3>📄 HTML</h3>
+            <form action="/dump/Cracked" method="post"><button style="background:#440">HTML CRACKED</button></form>
+            <form action="/dump/Patched" method="post"><button style="background:#440">HTML PATCHED</button></form>
+        </div>
+    </div>
+
+    {% if screenshot %}
+    <div class="monitor">
+        <h3>📷 SCREENSHOT</h3>
+        <img src="data:image/png;base64,{{ screenshot }}" />
+    </div>
+    {% endif %}
+
+    {% if page_source %}
+    <div class="box">
+        <h3>📄 PAGE SOURCE ({{ page_source_url }})</h3>
+        <pre>{{ page_source }}</pre>
+    </div>
+    {% endif %}
+
     <div class="row">
         <div class="box">
             <h3>🔐 2FA</h3>
@@ -213,12 +250,25 @@ def panel():
         next_cycle=cycle_str,
         uptime=uptime,
         heartbeat=heartbeat,
-        ram=ram
+        ram=ram,
+        screenshot=BOT_STATE.get("screenshot_base64"),
+        page_source=BOT_STATE.get("page_source_dump"),
+        page_source_url=BOT_STATE.get("page_source_url"),
     )
 
 @app.route('/cmd', methods=['POST'])
 def command():
     BOT_STATE["cmd_queue"].append({"action": request.form.get('action')})
+    return redirect(url_for('panel'))
+
+@app.route('/peek/<target>', methods=['POST'])
+def peek(target):
+    BOT_STATE["cmd_queue"].insert(0, {"action": "peek", "target": target})
+    return redirect(url_for('panel'))
+
+@app.route('/dump/<target>', methods=['POST'])
+def dump(target):
+    BOT_STATE["cmd_queue"].insert(0, {"action": "dump", "target": target})
     return redirect(url_for('panel'))
 
 @app.route('/manual', methods=['POST'])
@@ -250,11 +300,25 @@ def notificar_telegram(msg):
     except:
         pass
 
-def update_monitor(driver, status, target=None):
+def update_monitor(driver, status, target=None, force_screenshot=False, dump_html=False):
     BOT_STATE["status"] = status
     BOT_STATE["last_heartbeat"] = time.time()
     if target:
         BOT_STATE["current_target"] = target
+    if driver and force_screenshot:
+        try:
+            BOT_STATE["screenshot_base64"] = driver.get_screenshot_as_base64()
+        except Exception as e:
+            BOT_STATE["screenshot_base64"] = None
+            print(f"Screenshot fail: {e}", flush=True)
+    if driver and dump_html:
+        try:
+            html = driver.page_source
+            BOT_STATE["page_source_dump"] = html[:8000]
+            BOT_STATE["page_source_url"] = driver.current_url
+        except Exception as e:
+            BOT_STATE["page_source_dump"] = f"ERROR: {e}"
+            BOT_STATE["page_source_url"] = "?"
 
 def log_ram(tag=""):
     try:
@@ -304,7 +368,7 @@ def init_driver():
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--disable-gpu")
-    options.add_argument("--window-size=320,240")
+    options.add_argument("--window-size=800,600")
     options.add_argument("--blink-settings=imagesEnabled=false")
     options.add_argument("--js-flags=--max-old-space-size=96")
 
@@ -354,7 +418,7 @@ def get_driver(current_driver):
     return current_driver
 
 def ejecutar_accion_foro(driver, target_name, mensaje):
-    """LÓGICA DE ENVÍO AL MARKETPLACE — SIN CAMBIOS."""
+    """LÓGICA DE ENVÍO — SIN CAMBIOS."""
     config = TARGETS[target_name]
     msg_clean = remove_emojis_linux(mensaje)
 
@@ -432,7 +496,7 @@ def ejecutar_accion_foro(driver, target_name, mensaje):
         return False, str(e)
 
 def procesar_bumps_requests(target_name):
-    """Bumps SIN Selenium. Solo requests. Cero MB extra. Sin navegaciones."""
+    """Bumps SIN Selenium. Sin navegaciones."""
     if target_name not in BUMP_LISTS:
         return 0
     links = BUMP_LISTS[target_name]
@@ -477,7 +541,57 @@ def procesar_comandos(driver):
     cmd = BOT_STATE["cmd_queue"].pop(0)
     act = cmd["action"]
 
-    if act == "solve_2fa":
+    if act == "peek":
+        tgt = cmd["target"]
+        config = TARGETS[tgt]
+        try:
+            driver.delete_all_cookies()
+        except:
+            pass
+        if tgt == "Cracked":
+            try:
+                driver.get(config["url"])
+            except:
+                pass
+            time.sleep(3)
+        try:
+            driver.get(config["url"] + "404")
+        except:
+            pass
+        inyectar_cookies(driver, tgt)
+        try:
+            driver.get(config["url"])
+        except:
+            pass
+        time.sleep(5)
+        update_monitor(driver, f"👀 Peek {tgt}", tgt, force_screenshot=True, dump_html=True)
+
+    elif act == "dump":
+        tgt = cmd["target"]
+        config = TARGETS[tgt]
+        try:
+            driver.delete_all_cookies()
+        except:
+            pass
+        if tgt == "Cracked":
+            try:
+                driver.get(config["url"])
+            except:
+                pass
+            time.sleep(3)
+        try:
+            driver.get(config["url"] + "404")
+        except:
+            pass
+        inyectar_cookies(driver, tgt)
+        try:
+            driver.get(config["url"])
+        except:
+            pass
+        time.sleep(5)
+        update_monitor(driver, f"📄 Dump {tgt}", tgt, dump_html=True)
+
+    elif act == "solve_2fa":
         try:
             inp = driver.find_element(By.CSS_SELECTOR, TARGETS["Cracked"]["selectors"]["2fa_input"])
             inp.clear()
@@ -550,8 +664,8 @@ def watchdog_thread():
 
 def run_bot_logic():
     time.sleep(3)
-    print("🤖 Bot Lite V84 — starting", flush=True)
-    notificar_telegram("🤖 <b>Bot Lite V84</b> — starting")
+    print("🤖 Bot V85 — starting", flush=True)
+    notificar_telegram("🤖 <b>Bot V85</b> — starting")
     log_ram("boot")
 
     driver = None
@@ -660,10 +774,11 @@ def run_bot_logic():
                             driver = None
                 else:
                     update_monitor(driver, "⚠️ LOGIN FAIL", target_name)
-                    print(f"⚠️ {target_name}: login fail", flush=True)
+                    print(f"⚠️ {target_name}: login fail — dumping HTML", flush=True)
                     notificar_telegram(f"⚠️ <b>{target_name}</b>: login fail")
+                    # Auto-dump del HTML cuando falla login, para que lo veas en el panel
+                    update_monitor(driver, "⚠️ LOGIN FAIL — ver HTML", target_name, dump_html=True)
 
-                # 🔥 LIBERAR CHROMIUM ENTRE TARGETS
                 if driver:
                     try:
                         driver.quit()
