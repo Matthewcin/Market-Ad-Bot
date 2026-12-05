@@ -35,10 +35,10 @@ WATCHDOG_TIMEOUT_SECONDS = 180
 WATCHDOG_CHECK_INTERVAL = 30
 
 LISTA_MENSAJES = [
-    "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included & get started TODAY! https://t.me/myConfigCloud2",
-    "⚡ WANT TO LEARN CRACKING AND MAKE MONEY? ➤ Get the Complete E-Book + Config Cloud Access | 170+ Auto-Updated Configs & Practical Knowledge ➤ ASK FOR DETAILS! https://t.me/myConfigCloud2",
-    "🤖 GOT AN IDEA FOR A TELEGRAM BOT? ➤ I'll Turn It Into Reality! Custom Shops, Automation, Auto-Reply, Management & More | High-Quality Python Development from Scratch ➤ https://t.me/whois_tyler",
-    "🔥 50% OFF — DON'T MISS THIS! ➤ The Complete Cracking Guide | Learn Web & App Config Development, Understand How It Works & Build Your Own Projects ➤ https://t.me/whois_tyler"
+    "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included - https://t.me/myConfigCloud2",
+    "⚡ WANT TO LEARN CRACKING AND MAKE MONEY? ➤ Get the E-Book + Config Cloud Access | 170+ Auto-Updated Configs & Practical Knowledge ➤ https://t.me/myConfigCloud2",
+    "🤖 GOT AN IDEA FOR A TELEGRAM BOT? ➤ I'll Turn It Into Reality! Custom Shops, Automation, Auto-Reply, Management & More | High-Quality Development ➤ https://t.me/whois_tyler",
+    "🔥 50% OFF — DON'T MISS THIS! ➤ Cracking Guide | Learn Web & App Config Development, Understand How It Works & Build Your Own Projects ➤ https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
@@ -109,12 +109,15 @@ TARGETS = {
             "2fa_input": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(3) > td > input",
             "2fa_btn": "#inner-container > table > tbody > tr > td > form > table > tbody > tr:nth-child(4) > td > input"
         },
-        "cookies": [
-    {"name": "mybb[lastactive]", "value": "1796476772", "domain": ".cracked.st", "path": "/", "secure": True},
-    {"name": "sid", "value": "908b2a460a92c93664eb72d6cda356c4", "domain": ".cracked.st", "path": "/", "secure": True},
-    {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True},
-    {"name": "mybb[lastvisit]", "value": "1796476653", "domain": ".cracked.st", "path": "/", "secure": True},
-    {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax"}
+    "cookies": [
+    {"name": "__ddg1_", "value": "XiVswnm2N5f60ofC0SRP", "domain": ".cracked.st", "path": "/", "secure": False, "expiry": 1823797676},
+    {"name": "cf_clearance", "value": "CtZgI4zaIdLdaq_yZPg7YLIUBxl3bFAXBw73mi1VSALYOb93-zeRakoaaNBsVSCbbieItiaCqGBt6XIMP0tjxxZPCX6j4zkZrdfFtYdgyCQ9jg37Uwqb4RHAsM2C9vvmbnjHZLISOb1apG0-Ad2OWaAmVGKbxCx_e4kLiCxSSNv-wdmmp0cOirekiWSRMuethTaATDGFzJpy_Dlpb1fl5_TQTqmfzrHs2TCrN_NPN4BJ3-Z1rN1_3CFauuWEOH8-KGRHlEnwxKh7fgymmYxq0iZm8iGBgrTPuLpPyjmhpGlSRGUJ7SVLCS43rOgU57Lp4njt1Pt4cSEstHDGAwovwracFRnQOz33zKYK_okQyUhf4g3JfeH2__jvRJfhuHgkzCcosoZCy5R-8JX__L8lRBcLd-pgoqq1yRbnvGprBPU-WCkXbOnQy6ok", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "None", "expiry": 1828079844},
+    {"name": "loginattempts", "value": "1", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1828080254},
+    {"name": "mybb[announcements]", "value": "0", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1829205756},
+    {"name": "mybb[lastactive]", "value": "1796477111", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1828080254},
+    {"name": "mybb[lastvisit]", "value": "1796398067", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1828079891},
+    {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1828080254},
+    {"name": "sid", "value": "05664397ba8d20d65c1558ee09b305b2", "domain": ".cracked.st", "path": "/", "secure": True}
 ]
     }
 }
