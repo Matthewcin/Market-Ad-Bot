@@ -35,10 +35,10 @@ WATCHDOG_TIMEOUT_SECONDS = 180
 WATCHDOG_CHECK_INTERVAL = 30
 
 LISTA_MENSAJES = [
-    "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included & get started TODAY! https://t.me/myConfigCloud2",
-    "⚡ WANT TO LEARN CRACKING AND MAKE MONEY? ➤ Get the Complete E-Book + Config Cloud Access | 170+ Auto-Updated Configs & Practical Knowledge ➤ ASK FOR DETAILS! https://t.me/myConfigCloud2",
-    "🤖 GOT AN IDEA FOR A TELEGRAM BOT? ➤ I'll Turn It Into Reality! Custom Shops, Automation, Auto-Reply, Management & More | High-Quality Python Development from Scratch ➤ https://t.me/whois_tyler",
-    "🔥 50% OFF — DON'T MISS THIS! ➤ The Complete Cracking Guide | Learn Web & App Config Development, Understand How It Works & Build Your Own Projects ➤ https://t.me/whois_tyler"
+    "🔥🚀 STOP WASTING TIME! ➤ Get 170+ Auto-Updating Configs for OpenBullet & SilverBullet | $50 USD LIFETIME ACCESS ➤ See what's included - https://t.me/myConfigCloud2",
+    "⚡ WANT TO LEARN CRACKING AND MAKE MONEY? ➤ Get the E-Book + Config Cloud Access | 170+ Auto-Updated Configs & Practical Knowledge ➤ https://t.me/myConfigCloud2",
+    "🤖 GOT AN IDEA FOR A TELEGRAM BOT? ➤ I'll Turn It Into Reality! Custom Shops, Automation, Auto-Reply, Management & More | High-Quality Development ➤ https://t.me/whois_tyler",
+    "🔥 50% OFF — DON'T MISS THIS! ➤ Cracking Guide | Learn Web & App Config Development, Understand How It Works & Build Your Own Projects ➤ https://t.me/whois_tyler"
 ]
 mensajes_rotativos = cycle(LISTA_MENSAJES)
 
@@ -82,6 +82,23 @@ BUMP_LISTS = {
 }
 
 TARGETS = {
+    "Patched": {
+        "url": "https://patched.to/",
+        "login_check": "VirusNTO",
+        "selectors": {
+            "btn_marketplace": "ul.chat-channels button",
+            "input_box": ".chat-form-input-editable",
+            "btn_send": ".chat-form-controls-send"
+        },
+        "cookies": [
+            {"name": "mybb[lastvisit]", "value": "1794112352", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybb[lastactive]", "value": "1794217331", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "sid", "value": "f8e6788376a47229c35b9f02f9e278e5", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "my2fa_token", "value": "GFL8vc5AlpaIrf19ikqbVbYtMIT65a9j", "domain": ".patched.to", "path": "/", "secure": True},
+            {"name": "mybbuser", "value": "99d79bd994ebac344a8e2badb24f869e62fa66ecedda6a9337c905702f68212518b13da1b4daa05a2847f5321fc2ec9e9ed273bed3caac9644c884983f5d85032f8bfe9b55e2f69cdb2825bd6d33de776b79c005128f6c66", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
+        ]
+    },
     "Cracked": {
         "url": "https://cracked.st/",
         "login_check": "shoutbox",
@@ -101,23 +118,6 @@ TARGETS = {
             {"name": "mybb[lastvisit]", "value": "1796398067", "domain": ".cracked.st", "path": "/", "secure": True, "expiry": 1828079891},
             {"name": "mybbuser", "value": "1141637_eaHVLfkB2f7OBQSkeIlpQIMkRlzELo9yKhrqYygnaZxTKlkPGW", "domain": ".cracked.st", "path": "/", "secure": True, "sameSite": "Lax", "expiry": 1828080254},
             {"name": "sid", "value": "05664397ba8d20d65c1558ee09b305b2", "domain": ".cracked.st", "path": "/", "secure": True}
-        ]
-    },
-    "Patched": {
-        "url": "https://patched.to/",
-        "login_check": "VirusNTO",
-        "selectors": {
-            "btn_marketplace": "ul.chat-channels button",
-            "input_box": ".chat-form-input-editable",
-            "btn_send": ".chat-form-controls-send"
-        },
-        "cookies": [
-            {"name": "mybb[lastvisit]", "value": "1794112352", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "mybb[lastactive]", "value": "1794217331", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "sid", "value": "f8e6788376a47229c35b9f02f9e278e5", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "my2fa_token", "value": "GFL8vc5AlpaIrf19ikqbVbYtMIT65a9j", "domain": ".patched.to", "path": "/", "secure": True},
-            {"name": "mybbuser", "value": "99d79bd994ebac344a8e2badb24f869e62fa66ecedda6a9337c905702f68212518b13da1b4daa05a2847f5321fc2ec9e9ed273bed3caac9644c884983f5d85032f8bfe9b55e2f69cdb2825bd6d33de776b79c005128f6c66", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
         ]
     }
 }
@@ -217,8 +217,8 @@ HTML_PANEL = """
         <h3>📝 MANUAL SEND</h3>
         <form action="/manual" method="post">
             <select name="target">
-                <option value="Cracked">Cracked</option>
                 <option value="Patched">Patched</option>
+                <option value="Cracked">Cracked</option>
             </select>
             <input type="text" name="msg" placeholder="Message...">
             <button type="submit">🚀 SEND</button>
@@ -296,12 +296,6 @@ def notificar_telegram(msg):
     except:
         pass
 
-def limpiar_buffers_memoria():
-    BOT_STATE["screenshot_base64"] = None
-    BOT_STATE["page_source_dump"] = None
-    BOT_STATE["page_source_url"] = None
-    gc.collect()
-
 def update_monitor(driver, status, target=None, force_screenshot=False, dump_html=False):
     BOT_STATE["status"] = status
     BOT_STATE["last_heartbeat"] = time.time()
@@ -316,9 +310,8 @@ def update_monitor(driver, status, target=None, force_screenshot=False, dump_htm
     if driver and dump_html:
         try:
             html = driver.page_source
-            BOT_STATE["page_source_dump"] = html[:4000]
+            BOT_STATE["page_source_dump"] = html[:8000]
             BOT_STATE["page_source_url"] = driver.current_url
-            del html
         except Exception as e:
             BOT_STATE["page_source_dump"] = f"ERROR: {e}"
             BOT_STATE["page_source_url"] = "?"
@@ -365,9 +358,7 @@ def matar_procesos_chrome():
         pass
 
 def init_driver():
-    BOT_STATE["last_heartbeat"] = time.time()
     matar_procesos_chrome()
-    BOT_STATE["last_heartbeat"] = time.time()
     options = uc.ChromeOptions()
 
     options.add_argument("--no-sandbox")
@@ -398,7 +389,7 @@ def init_driver():
     options.add_argument("--disable-backgrounding-occluded-windows")
     options.add_argument("--disable-ipc-flooding-protection")
 
-    options.add_argument("--renderer-process-limit=1")
+    options.add_argument("--renderer-process-limit=2")
     options.add_argument("--aggressive-cache-discard")
     options.add_argument("--disable-application-cache")
     options.add_argument("--disk-cache-size=1")
@@ -413,8 +404,7 @@ def init_driver():
     else:
         driver = uc.Chrome(options=options)
 
-    BOT_STATE["last_heartbeat"] = time.time()
-    driver.set_page_load_timeout(25)
+    driver.set_page_load_timeout(30)
     driver.set_script_timeout(15)
     return driver
 
@@ -552,6 +542,12 @@ def procesar_comandos(driver):
             driver.delete_all_cookies()
         except:
             pass
+        if tgt == "Cracked":
+            try:
+                driver.get(config["url"])
+            except:
+                pass
+            time.sleep(3)
         try:
             driver.get(config["url"] + "404")
         except:
@@ -561,7 +557,7 @@ def procesar_comandos(driver):
             driver.get(config["url"])
         except:
             pass
-        time.sleep(4)
+        time.sleep(5)
         update_monitor(driver, f"👀 Peek {tgt}", tgt, force_screenshot=True, dump_html=True)
 
     elif act == "dump":
@@ -571,6 +567,12 @@ def procesar_comandos(driver):
             driver.delete_all_cookies()
         except:
             pass
+        if tgt == "Cracked":
+            try:
+                driver.get(config["url"])
+            except:
+                pass
+            time.sleep(3)
         try:
             driver.get(config["url"] + "404")
         except:
@@ -580,7 +582,7 @@ def procesar_comandos(driver):
             driver.get(config["url"])
         except:
             pass
-        time.sleep(4)
+        time.sleep(5)
         update_monitor(driver, f"📄 Dump {tgt}", tgt, dump_html=True)
 
     elif act == "solve_2fa":
@@ -634,7 +636,7 @@ def procesar_comandos(driver):
             driver.get(config["url"])
         except:
             pass
-        time.sleep(4)
+        time.sleep(5)
         ejecutar_accion_foro(driver, tgt, cmd["msg"])
 
 def watchdog_thread():
@@ -667,21 +669,14 @@ def run_bot_logic():
             mensaje = next(mensajes_rotativos)
             start_cycle_time = time.time()
             BOT_STATE["last_heartbeat"] = time.time()
-            limpiar_buffers_memoria()
 
             hacer_bump = (BOT_STATE["next_bump"] == 0) or (time.time() >= BOT_STATE["next_bump"])
 
             targets_activos = []
-            if enableCracked:
-                targets_activos.append("Cracked")
             if enablePatched:
                 targets_activos.append("Patched")
-
-            if targets_activos:
-                print("🌐 Opening single browser...", flush=True)
-                driver = get_driver(driver)
-                print("🌐 Browser ready.", flush=True)
-                log_ram("driver ready")
+            if enableCracked:
+                targets_activos.append("Cracked")
 
             for target_name in targets_activos:
                 print(f"▶️ {target_name}...", flush=True)
@@ -699,6 +694,13 @@ def run_bot_logic():
                 except:
                     pass
 
+                if target_name == "Cracked":
+                    try:
+                        driver.get(config["url"])
+                    except:
+                        pass
+                    time.sleep(4)
+
                 BOT_STATE["last_heartbeat"] = time.time()
 
                 try:
@@ -715,7 +717,7 @@ def run_bot_logic():
                 except:
                     pass
 
-                time.sleep(3)
+                time.sleep(6)
                 BOT_STATE["last_heartbeat"] = time.time()
 
                 try:
@@ -726,12 +728,11 @@ def run_bot_logic():
                 if "Just a moment..." in ps or "cf-turnstile" in ps or "Verify you are human" in ps:
                     start_hold = time.time()
                     while time.time() - start_hold < 60:
-                        BOT_STATE["last_heartbeat"] = time.time()
                         update_monitor(driver, "🛡️ CF detected", target_name)
                         while BOT_STATE["cmd_queue"]:
                             procesar_comandos(driver)
                         time.sleep(2)
-                    time.sleep(3)
+                    time.sleep(4)
 
                 try:
                     ps = driver.page_source
@@ -741,7 +742,6 @@ def run_bot_logic():
                 if target_name == "Cracked" and "Two-Factor Authentication" in ps:
                     start_hold = time.time()
                     while time.time() - start_hold < 600:
-                        BOT_STATE["last_heartbeat"] = time.time()
                         update_monitor(driver, "🔐 2FA WAIT", target_name)
                         while BOT_STATE["cmd_queue"]:
                             procesar_comandos(driver)
@@ -772,9 +772,15 @@ def run_bot_logic():
                     notificar_telegram(f"⚠️ <b>{target_name}</b>: login fail")
                     update_monitor(driver, "⚠️ LOGIN FAIL — ver HTML", target_name, dump_html=True)
 
-                del ps
-                BOT_STATE["last_heartbeat"] = time.time()
+                if driver:
+                    try:
+                        driver.quit()
+                    except:
+                        pass
+                    driver = None
+                matar_procesos_chrome()
                 gc.collect()
+                print(f"♻️ Freed after {target_name}", flush=True)
                 log_ram(f"after {target_name}")
 
             if hacer_bump:
@@ -788,16 +794,6 @@ def run_bot_logic():
             update_monitor(None, f"💤 {actual_sleep/60:.1f}m", "Sleep")
             log_ram("pre-sleep")
 
-            if driver:
-                try:
-                    driver.quit()
-                except:
-                    pass
-                driver = None
-            matar_procesos_chrome()
-            limpiar_buffers_memoria()
-            log_ram("after cleanup")
-
             st = time.time()
             while time.time() - st < actual_sleep:
                 BOT_STATE["last_heartbeat"] = time.time()
@@ -806,10 +802,19 @@ def run_bot_logic():
                     procesar_comandos(driver)
                 time.sleep(10)
 
+            if driver:
+                try:
+                    driver.quit()
+                except:
+                    pass
+                driver = None
+            matar_procesos_chrome()
+            gc.collect()
+
         except Exception as e:
             BOT_STATE["status"] = f"🔥 {e}"
             BOT_STATE["last_heartbeat"] = time.time()
-            print("💥 EXCEPCIÓN EN CICLO PRINCIPAL:", flush=True)
+            print(f"💥 EXCEPCIÓN EN CICLO PRINCIPAL:", flush=True)
             traceback.print_exc()
             notificar_telegram(f"💥 <b>Excepción</b>:\n<code>{e}</code>")
             if driver:
@@ -819,7 +824,7 @@ def run_bot_logic():
                     pass
                 driver = None
             matar_procesos_chrome()
-            limpiar_buffers_memoria()
+            gc.collect()
             time.sleep(30)
 
 if __name__ == '__main__':
