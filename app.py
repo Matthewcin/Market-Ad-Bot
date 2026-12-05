@@ -15,7 +15,7 @@ from itertools import cycle
 faulthandler.enable()
 
 enablePatched = True
-enableCracked = False
+enableCracked = True
 
 import undetected_chromedriver as uc
 from selenium.webdriver.common.by import By
