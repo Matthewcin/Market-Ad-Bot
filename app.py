@@ -7,6 +7,7 @@ import platform
 import gc
 import faulthandler
 import traceback
+import json
 import requests
 import psutil
 from flask import Flask, request, render_template_string, redirect, url_for
@@ -282,6 +283,19 @@ def log_ram(tag=""):
     except:
         return 0
 
+def inyectar_local_storage_cracked(driver, cookies):
+    try:
+        cf_cookie = next((c.get("value", "") for c in cookies if c.get("name") == "cf_clearance"), "")
+        payload = json.dumps(cookies)
+        driver.execute_script(
+            "window.localStorage.setItem('cracked_cf_cookies', arguments[0]);"
+            "window.localStorage.setItem('cf_clearance', arguments[1]);",
+            payload,
+            cf_cookie
+        )
+    except:
+        pass
+
 def inyectar_cookies(driver, target_name):
     cookies = BOT_STATE["cookies_frescas"][target_name] or TARGETS[target_name]["cookies"]
     for c in cookies:
@@ -293,12 +307,16 @@ def inyectar_cookies(driver, target_name):
             driver.add_cookie(cookie)
         except:
             pass
+    if target_name == "Cracked":
+        inyectar_local_storage_cracked(driver, cookies)
 
 def guardar_cookies(driver, target_name):
     try:
         c = driver.get_cookies()
         if c:
             BOT_STATE["cookies_frescas"][target_name] = c
+            if target_name == "Cracked":
+                inyectar_local_storage_cracked(driver, c)
     except:
         pass
 
