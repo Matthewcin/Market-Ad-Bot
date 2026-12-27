@@ -15,7 +15,7 @@ from itertools import cycle
 
 faulthandler.enable()
 
-enableCracked = True
+enableCracked = False
 enablePatched = True
 
 import undetected_chromedriver as uc
@@ -113,12 +113,12 @@ TARGETS = {
             "btn_send": ".chat-form-controls-send"
         },
         "cookies": [
-    {"name": "mybb[lastvisit]", "value": "1796829041", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybb[lastactive]", "value": "1796830462", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "sid", "value": "d760ca8998e0e0686a66bbaabb45ff43", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastvisit]", "value": "1798376511", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybb[lastactive]", "value": "1798376557", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "sid", "value": "bc88bad7e895ae2b71c783c370d6ec01", "domain": ".patched.to", "path": "/", "secure": True},
     {"name": "loginattempts", "value": "1", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "my2fa_token", "value": "qXVut4qoaRIuYj2OrYZxVXWnhhDyAG1D", "domain": ".patched.to", "path": "/", "secure": True},
-    {"name": "mybbuser", "value": "99d79bd994ebac344a8e2badb24f869e62fa66ecedda6a9337c905702f68212518b13da1b4daa05a2847f5321fc2ec9e9ed273bed3caac9644c884983f5d85032f8bfe9b55e2f69cdb2825bd6d33de776b79c005128f6c66", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
+    {"name": "my2fa_token", "value": "KHMdKyZBCtSLYuxilFoOLWBvHwI0IwWX", "domain": ".patched.to", "path": "/", "secure": True},
+    {"name": "mybbuser", "value": "b9fae38aa9f9bdfb4755e2b262a6add5372d00458712773370f679bc74729fefebd3d38ea9ec143393c9caecfd7b9364c812776dbe0c0d6c1635baa1fba8314dd2a594ba5eac9ffa6976d524b9da0a093bed6ce399a7a63f", "domain": ".patched.to", "path": "/", "secure": True, "sameSite": "Lax"}
 ]
     }
 }
